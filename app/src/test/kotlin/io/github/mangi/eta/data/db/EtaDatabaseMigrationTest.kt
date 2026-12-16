@@ -71,6 +71,7 @@ class EtaDatabaseMigrationTest {
                 EtaDatabase.MIGRATION_34_35,
                 EtaDatabase.MIGRATION_35_36,
                 EtaDatabase.MIGRATION_36_37,
+                EtaDatabase.MIGRATION_37_38,
             )
             .build()
         try {
@@ -265,6 +266,32 @@ class EtaDatabaseMigrationTest {
                 listOf(ModelSource.CATALOG, ModelSource.MANUAL),
                 provider.models.map { it.source },
             )
+
+            // 验证 v38 token_usage_records 表：插入 / 读取 / 清理。
+            runBlocking(Dispatchers.IO) {
+                val dao = database.tokenUsageDao()
+                dao.insert(
+                    TokenUsageRecordEntity(
+                        conversationId = "conv-1",
+                        modelId = "deepseek-v4",
+                        createdAt = 1_000L,
+                        kind = "usage",
+                        contextTokens = 500,
+                        inputTokens = 300,
+                        outputTokens = 120,
+                        reasoningTokens = 40,
+                        cachedTokens = 80,
+                        durationMs = 2_500L,
+                    ),
+                )
+                val rows = dao.recordsSince(0L)
+                assertEquals(1, rows.size)
+                assertEquals("conv-1", rows.single().conversationId)
+                assertEquals(80, rows.single().cachedTokens)
+                assertEquals(2_500L, rows.single().durationMs)
+                assertEquals(1, dao.deleteBefore(2_000L))
+                assertEquals(0, dao.recordsSince(0L).size)
+            }
         } finally {
             database.close()
             context.deleteDatabase(databaseName)

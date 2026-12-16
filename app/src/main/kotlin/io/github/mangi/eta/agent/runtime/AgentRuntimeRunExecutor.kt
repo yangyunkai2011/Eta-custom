@@ -49,7 +49,9 @@ import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.repository.AgentMemoryRepository
 import io.github.mangi.eta.data.repository.ImageGenSettingsRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
+import io.github.mangi.eta.data.usage.TokenUsageRecorder
 import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -536,6 +538,13 @@ internal class AgentRuntimeRunExecutor(
                     }
                 }
             }
+            // 本地用量统计：每次模型请求的用量是累计快照（一轮内逐次增长），这里记录增量，
+            // 一次请求对应一行记录，供「用量统计」按模型与会话聚合。
+            var usageRecordedInput = 0
+            var usageRecordedOutput = 0
+            var usageRecordedReasoning = 0
+            var usageRecordedCached = 0
+            var usageRecordedLlmMs = 0L
             val completedResponse = AgentModelClient.complete(
                 config = request.config,
                 sessionId = request.effectiveModelSessionId,
@@ -578,6 +587,36 @@ internal class AgentRuntimeRunExecutor(
                 executionContext = executor.terminalExecutionContext,
             ) { event ->
                 timing.accept(event)
+                if (event is AgentEvent.UsageReceived && request.operation == AgentRuntimeWire.OP_CHAT) {
+                    val usage = event.usage
+                    val deltaInput = (usage.inputTokens ?: 0) - usageRecordedInput
+                    val deltaOutput = (usage.outputTokens ?: 0) - usageRecordedOutput
+                    val deltaReasoning = (usage.reasoningTokens ?: 0) - usageRecordedReasoning
+                    val deltaCached = (usage.cachedTokens ?: 0) - usageRecordedCached
+                    val deltaLlmMs = (usage.llmMs ?: 0L) - usageRecordedLlmMs
+                    usageRecordedInput = maxOf(usageRecordedInput, usage.inputTokens ?: 0)
+                    usageRecordedOutput = maxOf(usageRecordedOutput, usage.outputTokens ?: 0)
+                    usageRecordedReasoning = maxOf(usageRecordedReasoning, usage.reasoningTokens ?: 0)
+                    usageRecordedCached = maxOf(usageRecordedCached, usage.cachedTokens ?: 0)
+                    usageRecordedLlmMs = maxOf(usageRecordedLlmMs, usage.llmMs ?: 0L)
+                    if (deltaInput > 0 || deltaOutput > 0 || deltaReasoning > 0 || deltaCached > 0) {
+                        runCatching {
+                            runBlocking(Dispatchers.IO) {
+                                TokenUsageRecorder.recordUsage(
+                                    context = appContext,
+                                    conversationId = conversationId,
+                                    modelId = request.config.model,
+                                    contextTokens = usage.contextTokens,
+                                    inputTokens = deltaInput.takeIf { it > 0 },
+                                    outputTokens = deltaOutput.takeIf { it > 0 },
+                                    reasoningTokens = deltaReasoning.takeIf { it > 0 },
+                                    cachedTokens = deltaCached.takeIf { it > 0 },
+                                    durationMs = deltaLlmMs.takeIf { it > 0L },
+                                )
+                            }
+                        }
+                    }
+                }
                 acceptEvent(
                     session,
                     event,

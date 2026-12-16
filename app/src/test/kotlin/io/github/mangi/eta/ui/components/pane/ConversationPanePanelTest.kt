@@ -121,6 +121,7 @@ class ConversationPanePanelTest {
         var selectedConversation: String? = null
         var modelsClicks = 0
         var scheduledTasksClicks = 0
+        var tokenUsageClicks = 0
         var charactersClicks = 0
         var promptStudioClicks = 0
         var settingsClicks = 0
@@ -146,6 +147,7 @@ class ConversationPanePanelTest {
                         onOpenSettings = { settingsClicks++ },
                         onOpenModelProviders = { modelsClicks++ },
                         onOpenScheduledTasks = { scheduledTasksClicks++ },
+                        onOpenTokenUsage = { tokenUsageClicks++ },
                         onOpenCharacters = { charactersClicks++ },
                         onOpenPromptStudio = { promptStudioClicks++ },
                     ) {
@@ -182,6 +184,7 @@ class ConversationPanePanelTest {
             clickByLabel(activity, activity.getString(R.string.action_new_conversation))
             clickByLabel(activity, modelsLabel)
             clickByLabel(activity, scheduledLabel)
+            clickByLabel(activity, activity.getString(R.string.usage_stats_title))
             clickByLabel(activity, activity.getString(R.string.conversation_dock_characters))
             clickByLabel(activity, activity.getString(R.string.prompt_studio_title))
             clickByLabel(activity, activity.getString(R.string.route_settings))
@@ -190,6 +193,7 @@ class ConversationPanePanelTest {
             assertEquals(1, newChatCount)
             assertEquals(1, modelsClicks)
             assertEquals(1, scheduledTasksClicks)
+            assertEquals(1, tokenUsageClicks)
             assertEquals(1, charactersClicks)
             assertEquals(1, promptStudioClicks)
             assertEquals(1, settingsClicks)
@@ -211,8 +215,10 @@ class ConversationPanePanelTest {
                 searchTexts.any { it == activity.getString(R.string.prompt_studio_title) },
             )
 
-            // 点击清空按钮恢复快捷入口展示
-            clickByLabel(activity, activity.getString(R.string.page_clear_84fcd7))
+            // 展开搜索再取消：清空查询并恢复快捷入口展示
+            clickByLabel(activity, activity.getString(R.string.conversation_search_hint))
+            pumpFrames(activity, frameClock)
+            clickByLabel(activity, activity.getString(R.string.action_cancel))
             pumpFrames(activity, frameClock)
             assertEquals("", paneState.searchQuery)
             val restoredTexts = collectAllTexts(activity)
@@ -227,12 +233,14 @@ class ConversationPanePanelTest {
             clickByLabel(activity, activity.getString(R.string.action_new_conversation))
             clickByLabel(activity, modelsLabel)
             clickByLabel(activity, scheduledLabel)
+            clickByLabel(activity, activity.getString(R.string.usage_stats_title))
             clickByLabel(activity, activity.getString(R.string.conversation_dock_characters))
             clickByLabel(activity, activity.getString(R.string.prompt_studio_title))
             clickByLabel(activity, activity.getString(R.string.route_settings))
             assertEquals(2, newChatCount)
             assertEquals(2, modelsClicks)
             assertEquals(2, scheduledTasksClicks)
+            assertEquals(2, tokenUsageClicks)
             assertEquals(2, charactersClicks)
             assertEquals(2, promptStudioClicks)
             assertEquals(2, settingsClicks)
@@ -424,6 +432,7 @@ class ConversationPanePanelTest {
             ),
         )
         val paneController = ConversationPaneState(initialOpen = true)
+        var tokenUsageClicks = 0
         var charactersClicks = 0
         var promptStudioClicks = 0
         var settingsClicks = 0
@@ -444,6 +453,7 @@ class ConversationPanePanelTest {
                         onConversationDelete = {},
                         onOpenSettings = { settingsClicks++ },
                         onOpenModelProviders = {},
+                        onOpenTokenUsage = { tokenUsageClicks++ },
                         onOpenCharacters = { charactersClicks++ },
                         onOpenPromptStudio = { promptStudioClicks++ },
                     ) {
@@ -453,6 +463,8 @@ class ConversationPanePanelTest {
             }
             controller.windowFocusChanged(true)
 
+            val searchLabel = activity.getString(R.string.conversation_search_hint)
+            val tokenUsageLabel = activity.getString(R.string.usage_stats_title)
             val charactersLabel = activity.getString(R.string.conversation_dock_characters)
             val promptStudioLabel = activity.getString(R.string.prompt_studio_title)
             val settingsLabel = activity.getString(R.string.route_settings)
@@ -460,27 +472,27 @@ class ConversationPanePanelTest {
 
             repeat(8) { pumpFrames(activity, frameClock) }
 
-            // 收起态：角色扮演、提示词与工具边界、设置按钮可见可点，取消按钮不展示
+            // 收起态：搜索与四个快捷圆形按钮可见，取消按钮不展示
             val collapsedTexts = collectAllTexts(activity)
+            assertTrue("Expected search button collapsed", collapsedTexts.any { it == searchLabel })
+            assertTrue("Expected token usage button collapsed", collapsedTexts.any { it == tokenUsageLabel })
             assertTrue("Expected characters button collapsed", collapsedTexts.any { it == charactersLabel })
             assertTrue("Expected prompt studio button collapsed", collapsedTexts.any { it == promptStudioLabel })
             assertTrue("Expected settings button collapsed", collapsedTexts.any { it == settingsLabel })
             assertFalse("Cancel button should stay hidden when collapsed", collapsedTexts.any { it == cancelLabel })
 
-            // 点击搜索输入框展开搜索：取消按钮出现，底栏快捷按钮退出语义与交互范围
-            val searchInput = collectSemanticsNodes(activity.window.decorView).first { node ->
-                node.config.contains(SemanticsActions.SetText)
-            }
-            searchInput.config[SemanticsActions.OnClick].action?.invoke()
+            // 点击搜索按钮展开搜索：取消按钮出现，底栏圆形按钮退出语义与交互范围
+            clickByLabel(activity, searchLabel)
             repeat(12) { pumpFrames(activity, frameClock) }
 
             val expandedTexts = collectAllTexts(activity)
             assertTrue("Expected cancel button when search expanded: $expandedTexts", expandedTexts.any { it == cancelLabel })
+            assertFalse("Token usage button should hide when search expanded", expandedTexts.any { it == tokenUsageLabel })
             assertFalse("Characters button should hide when search expanded", expandedTexts.any { it == charactersLabel })
             assertFalse("Prompt studio button should hide when search expanded", expandedTexts.any { it == promptStudioLabel })
             assertFalse("Settings button should hide when search expanded", expandedTexts.any { it == settingsLabel })
 
-            // 输入查询后点击取消：清空查询并恢复底栏快捷按钮
+            // 输入查询后点击取消：清空查询并恢复底栏圆形按钮
             paneState = paneState.copy(searchQuery = "周末")
             pumpFrames(activity, frameClock)
             clickByLabel(activity, cancelLabel)
@@ -488,25 +500,25 @@ class ConversationPanePanelTest {
 
             assertEquals("Query should clear on cancel", "", paneState.searchQuery)
             val restoredTexts = collectAllTexts(activity)
+            assertTrue("Token usage button should return after cancel", restoredTexts.any { it == tokenUsageLabel })
             assertTrue("Characters button should return after cancel", restoredTexts.any { it == charactersLabel })
             assertTrue("Prompt studio button should return after cancel", restoredTexts.any { it == promptStudioLabel })
             assertTrue("Settings button should return after cancel", restoredTexts.any { it == settingsLabel })
 
             // 再次展开并用系统返回收起：返回优先关闭搜索，不关闭侧栏
-            val searchInputAgain = collectSemanticsNodes(activity.window.decorView).first { node ->
-                node.config.contains(SemanticsActions.SetText)
-            }
-            searchInputAgain.config[SemanticsActions.OnClick].action?.invoke()
+            clickByLabel(activity, searchLabel)
             repeat(12) { pumpFrames(activity, frameClock) }
             activity.onBackPressedDispatcher.onBackPressed()
             repeat(12) { pumpFrames(activity, frameClock) }
 
             assertTrue("Back while searching should not dismiss side pane", paneController.isOpen)
             val afterBackTexts = collectAllTexts(activity)
+            assertTrue("Token usage button should return after back", afterBackTexts.any { it == tokenUsageLabel })
             assertTrue("Characters button should return after back", afterBackTexts.any { it == charactersLabel })
             assertTrue("Prompt studio button should return after back", afterBackTexts.any { it == promptStudioLabel })
             assertTrue("Settings button should return after back", afterBackTexts.any { it == settingsLabel })
 
+            assertEquals(0, tokenUsageClicks)
             assertEquals(0, charactersClicks)
             assertEquals(0, promptStudioClicks)
             assertEquals(0, settingsClicks)

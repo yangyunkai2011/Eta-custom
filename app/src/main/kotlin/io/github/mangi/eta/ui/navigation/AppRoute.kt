@@ -93,6 +93,9 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object DataBackup : AppRoute
     @Serializable
+    data object TokenUsage : AppRoute
+
+    @Serializable
     data object PromptStudio : AppRoute
 
     @Serializable

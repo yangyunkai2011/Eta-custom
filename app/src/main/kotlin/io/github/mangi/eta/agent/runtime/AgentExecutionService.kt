@@ -87,6 +87,7 @@ internal class AgentExecutionService : Service() {
         try {
             startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             foregroundActive = true
+            cancelIdleNotification(applicationContext)
         } catch (failure: RuntimeException) {
             startRejected = true
             AndroidAgentLogger.warn("Execution service foreground failed: type=${failure.safeLogType()}")
@@ -128,6 +129,8 @@ internal class AgentExecutionService : Service() {
             stopForeground(STOP_FOREGROUND_REMOVE)
             // acquire 可能在其他线程发起 startForegroundService：按 startId 停止，有新启动时保留服务并由其 onStartCommand 重新进入前台
             stopSelf(lastStartId)
+            // 没有任务后：开着「流体云常驻」就留一条空闲入口，否则什么都不留。
+            if (fluidPinned) publishIdleNotification(applicationContext) else cancelIdleNotification(applicationContext)
         } else {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
         }
@@ -218,6 +221,8 @@ internal class AgentExecutionService : Service() {
     companion object {
         private const val CHANNEL = "eta_execution"
         private const val NOTIFICATION_ID = 1107
+        /** 流体云常驻的空闲条目：没有任务时保留的一条 Eta 入口。 */
+        private const val IDLE_NOTIFICATION_ID = 4772
         private const val ACTION_STOP = "io.github.mangi.eta.action.STOP_USER_EXECUTION"
         private const val BRAND_COLOR = 0xFF4285F4.toInt()
         private val leases = ExecutionLeaseRegistry()
@@ -233,6 +238,7 @@ internal class AgentExecutionService : Service() {
         private var backgroundCommandLabels: List<String> = emptyList()
         private var suppressLiveUpdate: Boolean = false
         private var publishedSignature: String? = null
+        @Volatile private var fluidPinned: Boolean = false
 
         /**
          * Agent run 的当前状态，供通知与状态栏胶囊展示；null 表示没有 Agent run 在跑。
@@ -287,6 +293,7 @@ internal class AgentExecutionService : Service() {
             if (!leases.acquire(id, allowBoundFallback, onStop)) return true
             return try {
                 context.applicationContext.startForegroundService(Intent(context, AgentExecutionService::class.java))
+                mainHandler.post { cancelIdleNotification(context.applicationContext) }
                 true
             } catch (failure: RuntimeException) {
                 leases.release(id)
@@ -298,6 +305,54 @@ internal class AgentExecutionService : Service() {
         fun release(id: String) {
             leases.release(id)
             mainHandler.post { instance?.refreshNotification() }
+        }
+
+        /**
+         * 设置里切换「流体云常驻」时立即生效：没任务就跑空闲条目，没开就清掉。
+         * 有任务在跑或服务在前台时不在这里动它，等任务结束后的收尾再按新开关处理。
+         */
+        fun syncFluidPinned(context: Context, pinned: Boolean) {
+            val app = context.applicationContext
+            mainHandler.post {
+                fluidPinned = pinned
+                val busy = instance?.foregroundActive == true || leases.count() > 0
+                if (busy) return@post
+                if (pinned) publishIdleNotification(app) else cancelIdleNotification(app)
+            }
+        }
+
+        /** 空闲条目：与运行进度卡同渠道，申请提升为 Live Update（ColorOS 流体云）。 */
+        private fun publishIdleNotification(app: Context) {
+            runCatching {
+                val manager = app.getSystemService(NotificationManager::class.java) ?: return@runCatching
+                val open = PendingIntent.getActivity(
+                    app,
+                    3,
+                    Intent(app, MainActivity::class.java).addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                    ),
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+                val builder = NotificationCompat.Builder(app, CHANNEL)
+                    .setSmallIcon(R.drawable.ic_notification)
+                    .setColor(BRAND_COLOR)
+                    .setContentTitle(app.getString(R.string.execution_fluid_idle_title))
+                    .setContentText(app.getString(R.string.execution_fluid_idle_text))
+                    .setContentIntent(open)
+                    .setOngoing(true)
+                    .setOnlyAlertOnce(true)
+                    .setShowWhen(false)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+                    builder.setShortCriticalText(app.getString(R.string.execution_fluid_idle_chip))
+                    builder.setRequestPromotedOngoing(true)
+                }
+                manager.notify(IDLE_NOTIFICATION_ID, builder.build())
+            }
+        }
+
+        private fun cancelIdleNotification(app: Context) {
+            runCatching { app.getSystemService(NotificationManager::class.java)?.cancel(IDLE_NOTIFICATION_ID) }
         }
     }
 }

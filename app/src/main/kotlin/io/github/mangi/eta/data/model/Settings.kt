@@ -25,4 +25,6 @@ data class Settings(
     val memoryEnabled: Boolean = true,
     val startupConversationMode: StartupConversationMode = StartupConversationMode.NEW_CONVERSATION,
     val appearance: AppearanceSettings = AppearanceSettings(),
+    /** 流体云常驻：没有任务时也在流体云保留一条 Eta 空闲入口。 */
+    val overlayFluidPinned: Boolean = false,
 )

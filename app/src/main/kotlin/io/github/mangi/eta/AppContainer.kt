@@ -2,6 +2,7 @@ package io.github.mangi.eta
 
 import android.content.Context
 import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
 import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.agent.terminal.TerminalRuntime
 import io.github.mangi.eta.agent.voice.asr.SpeechOssUpload
@@ -53,6 +54,12 @@ internal class AppContainer(
             appearanceSettingsRepository.settings().predictiveBackEnabled
         }
         PredictiveBackController.apply(appContext.applicationInfo, predictiveBackEnabled)
+
+        // 流体云常驻：进程重建后按持久化开关恢复空闲条目（关着则确保清掉残留）。
+        val fluidPinned = runBlocking(Dispatchers.IO) {
+            runCatching { SettingsDataStore.settings().overlayFluidPinned }.getOrDefault(false)
+        }
+        AgentExecutionService.syncFluidPinned(appContext, fluidPinned)
 
         agentMemoryRepository.init(appContext)
         providerRepository.init(appContext)

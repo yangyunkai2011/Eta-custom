@@ -181,6 +181,7 @@ internal object SettingsDataStore {
         booleanPreferencesKey("appearance_predictive_back_enabled")
     private val APPEARANCE_DENSITY_SCALE =
         floatPreferencesKey("appearance_density_scale")
+    private val OVERLAY_FLUID_PINNED = booleanPreferencesKey("overlay_fluid_pinned")
     private const val SELECTED_MODEL_BY_PROVIDER_PREFIX = "selected_model_id_by_provider."
 
     private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = STORE_NAME)
@@ -235,6 +236,7 @@ internal object SettingsDataStore {
             prefs.putOrRemove(SELECTED_MODEL_ID, updated.selectedModelId)
             prefs[MEMORY_ENABLED] = updated.memoryEnabled
             prefs[STARTUP_CONVERSATION_MODE] = updated.startupConversationMode.persistedValue
+            prefs[OVERLAY_FLUID_PINNED] = updated.overlayFluidPinned
             prefs.putAppearance(updated.appearance)
         }
     }
@@ -384,6 +386,7 @@ internal object SettingsDataStore {
                 this[APPEARANCE_DENSITY_SCALE] ?: DEFAULT_APPEARANCE_DENSITY_SCALE,
             ),
         ),
+        overlayFluidPinned = this[OVERLAY_FLUID_PINNED] ?: false,
     )
 
     private fun MutablePreferences.putAppearance(settings: AppearanceSettings) {

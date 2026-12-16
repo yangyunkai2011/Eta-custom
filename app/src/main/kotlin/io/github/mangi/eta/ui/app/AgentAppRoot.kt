@@ -588,6 +588,7 @@ fun AgentAppRoot(
                 }
             },
             onOpenScheduledTasks = { pushRoute(AppRoute.ScheduledTasks) },
+            onOpenTokenUsage = { pushRoute(AppRoute.TokenUsage) },
             onOpenCharacters = { pushRoute(AppRoute.Characters) },
             onOpenPromptStudio = { pushRoute(AppRoute.PromptStudio) },
             onOpenSettings = { pushRoute(AppRoute.Settings) },
@@ -959,6 +960,9 @@ fun AgentAppRoot(
                     }
                 },
             )
+        }
+        secondaryEntry<AppRoute.TokenUsage>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.usage.TokenUsageScreen(onBack = onPop)
         }
         secondaryEntry<AppRoute.PromptStudio>(swipeDismiss, showTopBarBackButton) {
             io.github.mangi.eta.ui.screens.prompts.PromptStudioScreen(
@@ -1951,6 +1955,7 @@ internal fun AppRoute.isSettingsDetailRoute(): Boolean = when (this) {
     AppRoute.SpeechSynthesis,
     AppRoute.SpeechOss,
     AppRoute.DataBackup,
+    AppRoute.TokenUsage,
     AppRoute.PromptStudio,
     AppRoute.PromptEditor,
     AppRoute.PromptVersions,

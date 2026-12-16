@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -41,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
@@ -51,6 +53,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.runtime.AgentExecutionService
+import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearancePaletteStyle
 import io.github.mangi.eta.data.model.AppearanceSettings
@@ -92,10 +96,13 @@ private val PREVIEW_WIDE_MIN_WIDTH = 560.dp
 
 @Composable
 internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
     val appearance = LocalAppearanceSettings.current
     val isDark = LocalResolvedDarkMode.current
     val isBlurSupported = isRuntimeShaderSupported()
     val coroutineScope = rememberCoroutineScope()
+    val fluidSettings by remember { SettingsDataStore.settingsFlow() }.collectAsState(initial = null)
+    val fluidPinned = fluidSettings?.overlayFluidPinned == true
 
     var densityScaleDraft by remember {
         mutableFloatStateOf((appearance.densityScale * 100f).roundToInt().toFloat())
@@ -337,6 +344,27 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     checked = appearance.predictiveBackEnabled,
                     onCheckedChange = { enabled ->
                         update { current -> current.copy(predictiveBackEnabled = enabled) }
+                    },
+                )
+            }
+        }
+
+        item(key = "appearance_fluid_cloud") {
+            SmallTitle(text = stringResource(R.string.appearance_group_fluid_cloud))
+            Card(
+                modifier = Modifier
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 12.dp),
+            ) {
+                SwitchPreference(
+                    title = stringResource(R.string.appearance_fluid_pinned),
+                    summary = stringResource(R.string.appearance_fluid_pinned_summary),
+                    checked = fluidPinned,
+                    onCheckedChange = { enabled ->
+                        coroutineScope.launch {
+                            SettingsDataStore.updateSettings { it.copy(overlayFluidPinned = enabled) }
+                            AgentExecutionService.syncFluidPinned(context.applicationContext, enabled)
+                        }
                     },
                 )
             }

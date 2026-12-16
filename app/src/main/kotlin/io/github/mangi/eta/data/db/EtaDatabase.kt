@@ -29,8 +29,9 @@ import androidx.room.migration.Migration
         ScheduledTaskRunEntity::class,
         ProjectEntity::class,
         SubagentSessionEntity::class,
+        TokenUsageRecordEntity::class,
     ],
-    version = 37,
+    version = 38,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -43,6 +44,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
     abstract fun scheduledTaskDao(): ScheduledTaskDao
     abstract fun projectDao(): ProjectDao
     abstract fun subagentSessionDao(): SubagentSessionDao
+    abstract fun tokenUsageDao(): TokenUsageDao
 
     companion object {
         @Volatile
@@ -87,6 +89,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                         MIGRATION_34_35,
                         MIGRATION_35_36,
                         MIGRATION_36_37,
+                        MIGRATION_37_38,
                     )
                     .addCallback(object : Callback() {
                         override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -319,6 +322,28 @@ internal abstract class EtaDatabase : RoomDatabase() {
 
         internal val MIGRATION_36_37 = Migration(36, 37) { database ->
             database.execSQL("ALTER TABLE provider_models ADD COLUMN max_output_tokens_override INTEGER")
+        }
+
+        /** 38：本地 Token 用量统计表。一次模型请求一行，只做聚合展示与 CSV 导出。 */
+        internal val MIGRATION_37_38 = Migration(37, 38) { database ->
+            database.execSQL(
+                "CREATE TABLE IF NOT EXISTS token_usage_records (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "conversation_id TEXT, " +
+                    "model_id TEXT, " +
+                    "created_at INTEGER NOT NULL, " +
+                    "kind TEXT NOT NULL, " +
+                    "context_tokens INTEGER, " +
+                    "input_tokens INTEGER, " +
+                    "output_tokens INTEGER, " +
+                    "reasoning_tokens INTEGER, " +
+                    "cached_tokens INTEGER, " +
+                    "duration_ms INTEGER)"
+            )
+            database.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_token_usage_records_created_at " +
+                    "ON token_usage_records(created_at)"
+            )
         }
 
         private fun createSubagentCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {

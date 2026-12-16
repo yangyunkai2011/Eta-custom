@@ -442,6 +442,12 @@ private fun SettingsPageContent(
                         enabled = false,
                     )
                 }
+                ArrowPreference(
+                    title = stringResource(R.string.usage_stats_title),
+                    summary = stringResource(R.string.usage_stats_summary),
+                    onClick = { onNavigate(AppRoute.TokenUsage) },
+                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.TokenUsage),
+                )
             }
         }
 
@@ -882,6 +888,7 @@ private fun AppRoute.settingsMasterEntry(): AppRoute? = when (this) {
     -> AppRoute.SpeechSettings
 
     AppRoute.DataBackup -> AppRoute.DataBackup
+    AppRoute.TokenUsage -> AppRoute.TokenUsage
 
     AppRoute.PromptStudio,
     AppRoute.PromptEditor,

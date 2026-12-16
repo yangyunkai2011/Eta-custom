@@ -122,6 +122,7 @@ internal fun AgentAppShell(
     onConversationRemoveFromProject: (ConversationSummaryUi) -> Unit = {},
     onConversationsMoveToProject: (List<ConversationSummaryUi>, () -> Unit) -> Unit = { _, _ -> },
     onOpenScheduledTasks: () -> Unit = {},
+    onOpenTokenUsage: () -> Unit,
     onOpenCharacters: () -> Unit,
     onOpenPromptStudio: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -233,6 +234,7 @@ internal fun AgentAppShell(
                 onOpenSettings = onOpenSettings,
                 onOpenModelProviders = onOpenModelProviders,
                 onOpenScheduledTasks = onOpenScheduledTasks,
+                onOpenTokenUsage = onOpenTokenUsage,
                 onOpenCharacters = onOpenCharacters,
                 onOpenPromptStudio = onOpenPromptStudio,
                 dockedExpanded = isDockedPaneExpanded,
@@ -553,6 +555,7 @@ private fun titleForRoute(route: AppRoute?): String = when (route) {
     is AppRoute.SpeechOss -> stringResource(R.string.speech_oss_title)
     is AppRoute.AppearanceSettings -> stringResource(R.string.appearance_title)
     is AppRoute.DataBackup -> stringResource(R.string.data_backup_title)
+    is AppRoute.TokenUsage -> stringResource(R.string.usage_stats_title)
     is AppRoute.PromptStudio -> stringResource(R.string.prompt_studio_title)
     is AppRoute.PromptEditor -> stringResource(R.string.prompt_studio_editor_title)
     is AppRoute.PromptVersions -> stringResource(R.string.prompt_studio_versions_title)
