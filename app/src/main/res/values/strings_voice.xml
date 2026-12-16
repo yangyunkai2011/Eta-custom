@@ -258,4 +258,12 @@
     <string name="speech_account_voice_cat_designed">Designed</string>
     <string name="speech_account_voice_cat_system">System</string>
     <string name="speech_account_voice_cat_other">Other</string>
+    <string name="speech_tts_system">System voice</string>
+    <string name="speech_group_tone">Speed and pitch</string>
+    <string name="speech_rate">Speed</string>
+    <string name="speech_pitch">Pitch</string>
+    <string name="speech_tone_note">Speed and pitch apply only to the phone\'s built-in voice; cloud synthesis APIs do not accept these parameters yet.</string>
+    <string name="voice_i18n_tts_system_local">System voice is spoken by the local engine, not cloud synthesis</string>
+    <string name="voice_i18n_system_tts_failed">System speech playback failed</string>
+    <string name="voice_i18n_system_tts_no_engine">No system speech engine is available</string>
 </resources>

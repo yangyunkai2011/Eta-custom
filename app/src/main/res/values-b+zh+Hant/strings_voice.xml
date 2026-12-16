@@ -246,4 +246,12 @@
     <string name="speech_account_voice_cat_designed">音色設計</string>
     <string name="speech_account_voice_cat_system">系統音色</string>
     <string name="speech_account_voice_cat_other">其他</string>
+    <string name="speech_tts_system">系統語音</string>
+    <string name="speech_group_tone">語速與音調</string>
+    <string name="speech_rate">語速</string>
+    <string name="speech_pitch">音調</string>
+    <string name="speech_tone_note">語速與音調只作用於手機內建語音；雲端服務商的合成介面暫不接受這兩個參數。</string>
+    <string name="voice_i18n_tts_system_local">系統語音由本機引擎朗讀，不走雲端合成</string>
+    <string name="voice_i18n_system_tts_failed">系統語音播報失敗</string>
+    <string name="voice_i18n_system_tts_no_engine">手機沒有可用的語音引擎</string>
 </resources>

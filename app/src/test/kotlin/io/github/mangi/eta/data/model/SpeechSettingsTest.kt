@@ -293,4 +293,20 @@ class SpeechSettingsTest {
             )
         }
     }
+
+    @Test fun systemVoiceNeedsNoCredentialsAndKeepsRateAndPitch() {
+        validateSpeechSettings(SpeechSettings(tts = TtsProvider.SYSTEM), SpeechCredentials(), synthesis = true)
+        val settings = SpeechSettings(
+            tts = TtsProvider.SYSTEM,
+            speechRate = 1.25f,
+            speechPitch = 0.75f,
+            chatAutoSpeak = true,
+        )
+        val decoded = json.decodeFromString<SpeechSettings>(json.encodeToString(settings))
+        assertEquals(TtsProvider.SYSTEM, decoded.tts)
+        assertEquals(1.25f, decoded.speechRate)
+        assertEquals(0.75f, decoded.speechPitch)
+        assertTrue(decoded.chatAutoSpeak)
+        assertEquals(listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f), SpeechSettings.SPEECH_TONE_OPTIONS)
+    }
 }

@@ -140,4 +140,20 @@ class SpeechModelCatalogTest {
         assertTrue(customGateway.capabilities.supportsStyle)
         assertTrue(customGateway.capabilities.supportsSpeed)
     }
+
+    @Test fun systemVoiceRequiresNoCloudModelCredentialsOrCapabilities() {
+        val resolved = SpeechModelCatalog.resolveTts(SpeechSettings(tts = TtsProvider.SYSTEM))
+        assertEquals(TtsProvider.SYSTEM, resolved.provider)
+        assertEquals("", resolved.modelId)
+        assertNull(resolved.streamModelId)
+        assertFalse(resolved.capabilities.supportsModelSelection)
+        assertFalse(resolved.capabilities.supportsSessionStream)
+        assertFalse(resolved.capabilities.supportsSpeed)
+        assertFalse(resolved.capabilities.supportsStyle)
+        assertEquals("", SpeechModelCatalog.voiceFor(SpeechSettings(tts = TtsProvider.SYSTEM), TtsProvider.SYSTEM))
+
+        val systemSettings = SpeechSettings(tts = TtsProvider.SYSTEM, speechRate = 1.5f, speechPitch = 0.75f)
+        assertEquals(systemSettings, SpeechModelCatalog.applyTtsModel(systemSettings, "ignored-model-id"))
+        assertEquals(systemSettings, SpeechModelCatalog.withVoice(systemSettings, TtsProvider.SYSTEM, "ignored-voice"))
+    }
 }

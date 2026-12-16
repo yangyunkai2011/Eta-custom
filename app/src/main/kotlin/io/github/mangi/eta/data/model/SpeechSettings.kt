@@ -23,7 +23,7 @@ internal const val DEFAULT_OPENAI_TTS_MODEL_ID = "gpt-4o-mini-tts"
 enum class AsrProvider { QWEN_REALTIME, QWEN_FLASH, QWEN_FILE, DOUBAO, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
 
 @Serializable
-enum class TtsProvider { NONE, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
+enum class TtsProvider { NONE, SYSTEM, QWEN, DOUBAO, GEMINI, MINIMAX, MIMO, DEEPSEEK, OPENAI_COMPATIBLE }
 
 @Serializable
 enum class SpeechRegion { BEIJING, SINGAPORE }
@@ -180,6 +180,10 @@ data class SpeechSettings(
     /** 聊天页回答完成后自动朗读最终回答；与助手浮窗的自动播报分开保存。 */
     val chatAutoSpeak: Boolean = false,
     val language: String = "",
+    /** 语速倍率，1.0 为正常。仅手机自带语音使用；云端服务商接口暂不接受该参数。 */
+    val speechRate: Float = 1.0f,
+    /** 音调倍率，1.0 为正常。仅手机自带语音使用。 */
+    val speechPitch: Float = 1.0f,
     val qwenAsr: QwenSpeechConfig = QwenSpeechConfig(),
     val qwenTts: QwenSpeechConfig = QwenSpeechConfig(),
     val doubaoAsr: DoubaoSpeechConfig = DoubaoSpeechConfig(),
@@ -205,6 +209,8 @@ data class SpeechSettings(
     companion object {
         const val DEFAULT_AUTO_SEND_SILENCE_MS = 2_000
         val AUTO_SEND_SILENCE_OPTIONS = listOf(1_000, 1_500, 2_000, 3_000, 0)
+        /** 语速与音调的取值；与系统语音引擎的实际可用范围对齐。 */
+        val SPEECH_TONE_OPTIONS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
     }
 }
 

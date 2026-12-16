@@ -15,10 +15,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.voice.audio.validateSpeechSettings
+import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.ui.components.ScaffoldPage
 import io.github.mangi.eta.ui.components.SettingsTextField
 import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
+import java.util.Locale
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
@@ -57,18 +59,23 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
                         TtsProvider.entries.getOrNull(index)?.let { store.edit(settings.copy(tts = it)) }
                     },
                 )
-                if (settings.tts != TtsProvider.NONE) {
+                if (settings.tts != TtsProvider.NONE && settings.tts != TtsProvider.SYSTEM) {
                     SpeechTtsModelRow(store)
                 }
             }
         }
-        if (settings.tts != TtsProvider.NONE) {
+        if (settings.tts == TtsProvider.SYSTEM) {
+            item(key = "tone") { SpeechToneSection(store) }
+        }
+        if (settings.tts != TtsProvider.NONE && settings.tts != TtsProvider.SYSTEM) {
             item(key = "connection") {
                 SpeechConnectionSection(store, synthesis = true)
             }
             item(key = "voice") {
                 SpeechVoiceSection(store)
             }
+        }
+        if (settings.tts != TtsProvider.NONE) {
             item(key = "preview") {
                 SpeechPreviewSection(store)
             }
@@ -85,6 +92,45 @@ internal fun SpeechSynthesisScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** 语速与音调只作用于手机自带语音：云端合成接口不接受这两个参数，因此只在系统语音下出现。 */
+@Composable
+private fun SpeechToneSection(store: SpeechSettingsStore) {
+    val settings = store.settings
+    val labels = remember {
+        SpeechSettings.SPEECH_TONE_OPTIONS.map { String.format(Locale.US, "%.2f×", it) }
+    }
+    Column {
+        SpeechGroupCard(title = stringResource(R.string.speech_group_tone)) {
+            val backdrop = currentGlassOverlayBackdrop()
+            GlassDropdownPreference(
+                title = stringResource(R.string.speech_rate),
+                items = labels,
+                selectedIndex = SpeechSettings.SPEECH_TONE_OPTIONS
+                    .indexOf(settings.speechRate).coerceAtLeast(0),
+                backdrop = backdrop,
+                onSelectedIndexChange = { index ->
+                    SpeechSettings.SPEECH_TONE_OPTIONS.getOrNull(index)?.let {
+                        store.edit(settings.copy(speechRate = it))
+                    }
+                },
+            )
+            GlassDropdownPreference(
+                title = stringResource(R.string.speech_pitch),
+                items = labels,
+                selectedIndex = SpeechSettings.SPEECH_TONE_OPTIONS
+                    .indexOf(settings.speechPitch).coerceAtLeast(0),
+                backdrop = backdrop,
+                onSelectedIndexChange = { index ->
+                    SpeechSettings.SPEECH_TONE_OPTIONS.getOrNull(index)?.let {
+                        store.edit(settings.copy(speechPitch = it))
+                    }
+                },
+            )
+        }
+        SpeechNote(stringResource(R.string.speech_tone_note))
     }
 }
 
