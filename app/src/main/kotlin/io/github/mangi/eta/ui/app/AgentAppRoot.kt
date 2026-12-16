@@ -93,7 +93,6 @@ import io.github.mangi.eta.ui.model.AgentToolsAction
 import io.github.mangi.eta.ui.model.ConversationSummaryUi
 import io.github.mangi.eta.ui.model.LOCAL_NETWORK_PERMISSION_ITEM_ID
 import io.github.mangi.eta.ui.model.PermissionHealthAction
-import io.github.mangi.eta.ui.model.PermissionStatusUi
 import io.github.mangi.eta.ui.model.roleplayChatUi
 import io.github.mangi.eta.ui.navigation.AgentNavigator
 import io.github.mangi.eta.ui.navigation.AppRoute
@@ -513,10 +512,6 @@ fun AgentAppRoot(
     ) {
         val isHome = route is AppRoute.Home
         val currentProject = if (isHome) agentState.currentConversationProject else null
-        val hasPermissionAttention = permissionHealth.permissionHealthState.items.any { item ->
-            item.id in CorePermissionAttentionIds &&
-                (item.status == PermissionStatusUi.Missing || item.status == PermissionStatusUi.Warning)
-        }
         AgentAppShell(
             currentRoute = route,
             isCurrentRoute = backStack.lastOrNull() == route,
@@ -593,14 +588,14 @@ fun AgentAppRoot(
                 }
             },
             onOpenScheduledTasks = { pushRoute(AppRoute.ScheduledTasks) },
-            onOpenPermissions = { pushRoute(AppRoute.Permissions) },
+            onOpenCharacters = { pushRoute(AppRoute.Characters) },
+            onOpenPromptStudio = { pushRoute(AppRoute.PromptStudio) },
             onOpenSettings = { pushRoute(AppRoute.Settings) },
             onOpenModelProviders = { pushRoute(AppRoute.ModelProviders) },
             homeTitle = if (isHome) agentState.currentConversationTitle else null,
             homeCharacter = if (isHome) agentState.homeState.roleplayChatUi() else null,
             homeModelPickerState = if (isHome) agentState.modelPickerState else null,
             isHomeStreaming = isHome && agentState.homeState.isStreaming,
-            hasPermissionAttention = isHome && hasPermissionAttention,
             onHomeModelSelected = agentState::selectModel,
             onOpenCharacter = {
                 agentState.homeState.roleplay?.let { pushRoute(AppRoute.CharacterDetail(it.characterId)) }
@@ -1839,13 +1834,6 @@ fun AgentAppRoot(
         )
     }
 }
-
-private val CorePermissionAttentionIds = setOf(
-    "background",
-    "overlay",
-    "accessibility",
-    "notifications",
-)
 
 private fun startActivityIfAvailable(context: Context, intent: Intent): Boolean =
     try {

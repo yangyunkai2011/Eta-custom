@@ -86,7 +86,8 @@ import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.icon.symbol.NewMessage
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.icon.symbol.SearchBoxClear
-import top.yukonga.miuix.kmp.icon.symbol.Security2
+import top.yukonga.miuix.kmp.icon.symbol.Face
+import top.yukonga.miuix.kmp.icon.symbol.Notes
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.symbol.VariableSymbol
 import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
@@ -96,7 +97,6 @@ import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.mangi.eta.ui.components.BottomBarBackdrop
-import io.github.mangi.eta.ui.components.StatusWarning
 import io.github.mangi.eta.ui.components.TopBarBackdrop
 import io.github.mangi.eta.ui.components.color
 import io.github.mangi.eta.ui.components.label
@@ -410,11 +410,11 @@ private fun PaneNewChatButton(
 internal fun ConversationPaneBottomDock(
     query: String,
     isRevealed: Boolean,
-    hasPermissionAttention: Boolean,
     containerColor: Color,
     backdrop: LayerBackdrop?,
     onSearchChange: (String) -> Unit,
-    onOpenPermissions: () -> Unit,
+    onOpenCharacters: () -> Unit,
+    onOpenPromptStudio: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     backdropAlpha: (() -> Float)? = null,
@@ -466,11 +466,8 @@ internal fun ConversationPaneBottomDock(
         }
     }
 
-    val permissionsDesc = if (hasPermissionAttention) {
-        stringResource(R.string.conversation_permission_attention)
-    } else {
-        stringResource(R.string.route_permissions)
-    }
+    val charactersDesc = stringResource(R.string.conversation_dock_characters)
+    val promptStudioDesc = stringResource(R.string.prompt_studio_title)
     val settingsDesc = stringResource(R.string.route_settings)
     val cancelText = stringResource(R.string.action_cancel)
     val placeholder = stringResource(R.string.conversation_search_hint)
@@ -627,11 +624,12 @@ internal fun ConversationPaneBottomDock(
                 trailingButtons = {
                     PaneDockActionButtons(
                         enabled = !searchExpanded && !selectionMode,
-                        hasPermissionAttention = hasPermissionAttention,
-                        permissionsDesc = permissionsDesc,
+                        charactersDesc = charactersDesc,
+                        promptStudioDesc = promptStudioDesc,
                         settingsDesc = settingsDesc,
                         backdrop = activeBackdrop,
-                        onOpenPermissions = onOpenPermissions,
+                        onOpenCharacters = onOpenCharacters,
+                        onOpenPromptStudio = onOpenPromptStudio,
                         onOpenSettings = onOpenSettings,
                     )
                 },
@@ -802,8 +800,8 @@ private fun PaneSelectionBottomBar(
 }
 
 /**
- * 协调原生 SearchBar 与右侧权限/设置双按钮的同步过渡：
- * 展开时双按钮立即禁用点击、焦点和语义，并随弹簧同步缩放滑出，搜索栏平滑扩展至全宽；
+ * 协调原生 SearchBar 与右侧快捷圆形按钮的同步过渡：
+ * 展开时按钮立即禁用点击、焦点和语义，并随弹簧同步缩放滑出，搜索栏平滑扩展至全宽；
  * 收起时按反向弹簧回归，避免与取消按钮争抢位置或点击范围。
  */
 @Composable
@@ -875,27 +873,34 @@ private fun CoordinatedDockSearchLayout(
 @Composable
 private fun PaneDockActionButtons(
     enabled: Boolean,
-    hasPermissionAttention: Boolean,
-    permissionsDesc: String,
+    charactersDesc: String,
+    promptStudioDesc: String,
     settingsDesc: String,
     backdrop: Backdrop?,
-    onOpenPermissions: () -> Unit,
+    onOpenCharacters: () -> Unit,
+    onOpenPromptStudio: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         PaneDockCircleButton(
-            icon = MiuixIcons.Symbol.Security2,
-            contentDescription = permissionsDesc,
-            showBadge = hasPermissionAttention,
+            icon = MiuixIcons.Symbol.Face,
+            contentDescription = charactersDesc,
             enabled = enabled,
             backdrop = backdrop,
-            onClick = onOpenPermissions,
+            onClick = onOpenCharacters,
+        )
+        Spacer(Modifier.width(ConversationPanelMetrics.BottomDockGap))
+        PaneDockCircleButton(
+            icon = MiuixIcons.Symbol.Notes,
+            contentDescription = promptStudioDesc,
+            enabled = enabled,
+            backdrop = backdrop,
+            onClick = onOpenPromptStudio,
         )
         Spacer(Modifier.width(ConversationPanelMetrics.BottomDockGap))
         PaneDockCircleButton(
             icon = MiuixIcons.Symbol.Settings,
             contentDescription = settingsDesc,
-            showBadge = false,
             enabled = enabled,
             backdrop = backdrop,
             onClick = onOpenSettings,
@@ -907,14 +912,12 @@ private fun PaneDockActionButtons(
 private fun PaneDockCircleButton(
     icon: VariableSymbol,
     contentDescription: String,
-    showBadge: Boolean,
     enabled: Boolean,
     backdrop: Backdrop? = null,
     onClick: () -> Unit,
 ) {
     val colors = MiuixTheme.colorScheme
     val iconTint = colors.onSurface
-    val badgeBorderColor = GlassTopAppBarDefaults.buttonFill()
 
     Box(modifier = Modifier.size(ConversationPanelMetrics.DockButtonSize)) {
         GlassIconButton(
@@ -928,20 +931,6 @@ private fun PaneDockCircleButton(
                 contentDescription = contentDescription,
                 modifier = Modifier.size(28.dp),
                 tint = iconTint,
-            )
-        }
-
-        if (showBadge) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 7.dp, end = 7.dp)
-                    .size(9.dp)
-                    .clip(CircleShape)
-                    .background(badgeBorderColor)
-                    .padding(1.5.dp)
-                    .clip(CircleShape)
-                    .background(StatusWarning),
             )
         }
     }
