@@ -2072,4 +2072,9 @@
   <string name="execution_fluid_idle_title">Eta</string>
   <string name="execution_fluid_idle_text">空闲 · 点开继续</string>
   <string name="execution_fluid_idle_chip">空闲</string>
+  <string name="usage_balance_title">账户余额</string>
+  <string name="usage_balance_loading">查询中…</string>
+  <string name="usage_balance_hint">点击刷新</string>
+  <string name="usage_balance_topped_up">充值 %1$s</string>
+  <string name="usage_balance_granted">赠送 %1$s</string>
 </resources>

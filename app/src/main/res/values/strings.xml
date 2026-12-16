@@ -2093,4 +2093,9 @@
   <string name="execution_fluid_idle_title">Eta</string>
   <string name="execution_fluid_idle_text">Idle · tap to continue</string>
   <string name="execution_fluid_idle_chip">Idle</string>
+  <string name="usage_balance_title">Balance</string>
+  <string name="usage_balance_loading">Checking…</string>
+  <string name="usage_balance_hint">Tap to refresh</string>
+  <string name="usage_balance_topped_up">Top-up %1$s</string>
+  <string name="usage_balance_granted">Granted %1$s</string>
 </resources>

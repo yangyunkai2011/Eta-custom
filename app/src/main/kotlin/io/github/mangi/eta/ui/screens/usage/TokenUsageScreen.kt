@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -16,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -29,6 +32,8 @@ import androidx.core.content.FileProvider
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.db.EtaDatabase
 import io.github.mangi.eta.data.db.TokenUsageRecordEntity
+import io.github.mangi.eta.data.provider.ProviderBalance
+import io.github.mangi.eta.data.provider.ProviderBalanceRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.usage.TokenUsageExporter
 import io.github.mangi.eta.data.usage.TokenUsageRecorder
@@ -46,6 +51,9 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import io.github.mangi.eta.ui.components.StatusError
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 
 /** 统计窗口：近 30 天（含今天）。 */
 private const val WINDOW_DAYS = 30L
@@ -62,6 +70,21 @@ internal fun TokenUsageScreen(onBack: () -> Unit) {
     var titles by remember { mutableStateOf(emptyMap<String, String>()) }
     var loaded by remember { mutableStateOf(false) }
     var exporting by remember { mutableStateOf(false) }
+    var balance by remember { mutableStateOf<ProviderBalance?>(null) }
+    var balanceError by remember { mutableStateOf<String?>(null) }
+    var balanceLoading by remember { mutableStateOf(true) }
+    var balanceReload by remember { mutableIntStateOf(0) }
+    LaunchedEffect(balanceReload) {
+        balanceLoading = true
+        balanceError = null
+        runCatching { ProviderBalanceRepository.fetch() }
+            .onSuccess { balance = it; balanceError = null }
+            .onFailure { failure ->
+                balance = null
+                balanceError = failure.message ?: "余额查询失败"
+            }
+        balanceLoading = false
+    }
     LaunchedEffect(Unit) {
         val loadedData = withContext(Dispatchers.IO) {
             val database = EtaDatabase.get(context)
@@ -145,6 +168,14 @@ internal fun TokenUsageScreen(onBack: () -> Unit) {
     }
 
     ScaffoldPage(title = stringResource(R.string.usage_stats_title), onBack = onBack) {
+        item(key = "usage-balance") {
+            BalanceCard(
+                balance = balance,
+                error = balanceError,
+                loading = balanceLoading,
+                onRefresh = { balanceReload++ },
+            )
+        }
         if (!loaded) return@ScaffoldPage
         if (records.isEmpty()) {
             item(key = "usage-empty") {
@@ -283,6 +314,87 @@ private fun UsagePairGroup(title: String, pairs: List<Pair<String, String>>) {
         ) {
             pairs.forEach { (label, value) ->
                 BasicComponent(title = label, summary = value)
+            }
+        }
+    }
+}
+
+/** 顶部余额卡：显示当前默认服务商的账户余额，点击可重新查询。 */
+@Composable
+private fun BalanceCard(
+    balance: ProviderBalance?,
+    error: String?,
+    loading: Boolean,
+    onRefresh: () -> Unit,
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp)
+            .padding(top = 8.dp, bottom = 12.dp),
+        onClick = onRefresh,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = stringResource(R.string.usage_balance_title),
+                    style = MiuixTheme.textStyles.body1,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                )
+                if (balance != null) {
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = balance.providerName,
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                when {
+                    loading -> Text(
+                        text = stringResource(R.string.usage_balance_loading),
+                        style = MiuixTheme.textStyles.footnote2,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                    balance != null -> Text(
+                        text = balance.lines.joinToString(" / ") { it.display },
+                        style = MiuixTheme.textStyles.subtitle,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                    )
+                    else -> Text(
+                        text = "—",
+                        style = MiuixTheme.textStyles.subtitle,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    )
+                }
+            }
+            if (error != null) {
+                Text(
+                    text = error,
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = StatusError,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            } else if (balance != null) {
+                val detail = balance.lines.firstOrNull()?.let { line ->
+                    buildList {
+                        if (line.toppedUp.isNotBlank() && line.toppedUp != line.total) {
+                            add(stringResource(R.string.usage_balance_topped_up, line.symbol + line.toppedUp))
+                        }
+                        if (line.granted.isNotBlank() && line.granted != "0" && line.granted != "0.00") {
+                            add(stringResource(R.string.usage_balance_granted, line.symbol + line.granted))
+                        }
+                    }.joinToString(" · ")
+                }.orEmpty()
+                Text(
+                    text = if (detail.isNotBlank()) detail else stringResource(R.string.usage_balance_hint),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
             }
         }
     }

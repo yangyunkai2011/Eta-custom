@@ -444,7 +444,6 @@ private fun SettingsPageContent(
                 }
                 ArrowPreference(
                     title = stringResource(R.string.usage_stats_title),
-                    summary = stringResource(R.string.usage_stats_summary),
                     onClick = { onNavigate(AppRoute.TokenUsage) },
                     holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.TokenUsage),
                 )

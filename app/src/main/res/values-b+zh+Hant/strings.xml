@@ -1969,4 +1969,9 @@
   <string name="execution_fluid_idle_title">Eta</string>
   <string name="execution_fluid_idle_text">閒置 · 點開繼續</string>
   <string name="execution_fluid_idle_chip">閒置</string>
+  <string name="usage_balance_title">帳戶餘額</string>
+  <string name="usage_balance_loading">查詢中…</string>
+  <string name="usage_balance_hint">點擊重新整理</string>
+  <string name="usage_balance_topped_up">儲值 %1$s</string>
+  <string name="usage_balance_granted">贈送 %1$s</string>
 </resources>
