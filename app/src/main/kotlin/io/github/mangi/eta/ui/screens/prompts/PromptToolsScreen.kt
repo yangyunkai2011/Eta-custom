@@ -15,8 +15,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Checklist
-import androidx.compose.material.icons.rounded.ChevronLeft
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Search
@@ -29,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -51,6 +50,9 @@ import io.github.mangi.eta.ui.components.MiuixScaffold
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -271,7 +273,7 @@ private fun ToolCategoryPager(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 SwipeArrow(
-                    icon = Icons.Rounded.ChevronLeft,
+                    forward = false,
                     description = stringResource(R.string.prompt_tool_swipe_prev),
                     enabled = page > 0,
                     onClick = { scope.launch { pagerState.animateScrollToPage(page - 1) } },
@@ -289,7 +291,7 @@ private fun ToolCategoryPager(
                     )
                 }
                 SwipeArrow(
-                    icon = Icons.Rounded.ChevronRight,
+                    forward = true,
                     description = stringResource(R.string.prompt_tool_swipe_next),
                     enabled = page < categories.lastIndex,
                     onClick = { scope.launch { pagerState.animateScrollToPage(page + 1) } },
@@ -354,11 +356,7 @@ private fun ToolCategoryPager(
                             }
                         }
                     }
-                    tools.forEach { name ->
-                        item(key = "pager-tool-" + name) {
-                            ToolSwitchRow(name = name, state = state, onChange = onChange)
-                        }
-                    }
+                    toolSwitchRows(tools, state, onChange, "pager-tool-")
                 }
             }
         }
@@ -427,23 +425,24 @@ private fun ToolSearchPage(
                 }
             }
         }
-        results.forEach { name -> toolSwitchRow(name, state, onChange, "s-") }
+        toolSwitchRows(results, state, onChange, "s-")
     }
 }
 
 /** 滑动切换的左右箭头：可点、禁用态变淡，兼顾可发现性与可达性。 */
 @Composable
 private fun SwipeArrow(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    forward: Boolean,
     description: String,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     Icon(
-        imageVector = icon,
+        painter = rememberSymbolPainter(MiuixIcons.Symbol.ChevronForward),
         contentDescription = description,
         modifier = Modifier
             .size(40.dp)
+            .rotate(if (forward) 0f else 180f)
             .clickable(enabled = enabled, onClick = onClick),
         tint = if (enabled) {
             MiuixTheme.colorScheme.onBackground.copy(alpha = 0.6f)

@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
-import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -45,25 +44,23 @@ internal fun PromptTextField(
 
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         if (collapsible && !expanded) {
-            EtaPreferenceGroup(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text(
-                        text = label,
-                        style = MiuixTheme.textStyles.body2,
-                    )
-                    Text(
-                        text = value.replace('\n', ' ').take(COLLAPSED_PREVIEW_CHARS) + "…",
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.prompt_field_collapsed, value.length),
-                        style = MiuixTheme.textStyles.footnote2,
-                        color = EtaPreferenceColors.Orange,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                }
+            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                Text(
+                    text = label,
+                    style = MiuixTheme.textStyles.body2,
+                )
+                Text(
+                    text = value.replace('\n', ' ').take(COLLAPSED_PREVIEW_CHARS) + "…",
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+                Text(
+                    text = stringResource(R.string.prompt_field_collapsed, value.length),
+                    style = MiuixTheme.textStyles.footnote2,
+                    color = EtaPreferenceColors.Orange,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         } else {
             LegacyTextField(

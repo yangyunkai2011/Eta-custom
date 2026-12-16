@@ -34,18 +34,20 @@ import io.github.mangi.eta.ui.components.EtaArrowPreference
 import io.github.mangi.eta.ui.components.EtaActionPreference
 import io.github.mangi.eta.ui.components.EtaActionTone
 import io.github.mangi.eta.ui.components.EtaExpandPreference
-import io.github.mangi.eta.ui.components.EtaWindowDialog
-import io.github.mangi.eta.ui.components.EtaTextButton
 import io.github.mangi.eta.ui.components.EtaPreferenceColors
 import io.github.mangi.eta.ui.components.EtaPreferenceDivider
 import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
+import io.github.mangi.eta.ui.components.DialogActions
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
+import io.github.mangi.eta.ui.components.PreferenceGroupItem
+import io.github.mangi.eta.ui.components.currentGlassOverlayBackdrop
 import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -89,6 +91,20 @@ internal fun PromptSnapshotsScreen(
     MiuixScaffoldPage(
         title = stringResource(R.string.prompt_snapshot_title),
         onBack = onBack,
+        overlay = {
+            if (showBasePicker) {
+                BasePickerDialog(
+                    files = files,
+                    baseName = baseName,
+                    onPick = { name ->
+                        AgentRequestSnapshot.setBase(name)
+                        baseName = name
+                        showBasePicker = false
+                    },
+                    onDismiss = { showBasePicker = false },
+                )
+            }
+        },
     ) {
         item(key = "actions") {
             EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -228,7 +244,10 @@ tone = EtaActionTone.Danger,
             val counts = json?.optJSONObject("counts")
             val isBase = file.name == baseName
             val kind = json?.let(AgentSnapshotAnalysis::kindOf)
-            EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            PreferenceGroupItem(
+                isFirst = index == 0,
+                isLast = index == files.lastIndex,
+            ) {
                 EtaArrowPreference(
                     title = stringResource(
                         R.string.prompt_snapshot_row_title,
@@ -242,12 +261,6 @@ tone = EtaActionTone.Danger,
                         counts?.optInt("tools") ?: 0,
                         (file.length() / 1024).coerceAtLeast(1),
                     ),
-                    startAction = {
-                        EtaPreferenceIcon(
-                            icon = Icons.Rounded.Description,
-                            tint = if (isBase) EtaPreferenceColors.Green else EtaPreferenceColors.Blue,
-                        )
-                    },
                     endActions = {
                         if (isBase) {
                             Text(
@@ -263,18 +276,6 @@ tone = EtaActionTone.Danger,
         }
     }
 
-    if (showBasePicker) {
-        BasePickerDialog(
-            files = files,
-            baseName = baseName,
-            onPick = { name ->
-                AgentRequestSnapshot.setBase(name)
-                baseName = name
-                showBasePicker = false
-            },
-            onDismiss = { showBasePicker = false },
-        )
-    }
 }
 
 @Composable
@@ -291,7 +292,7 @@ internal fun kindLabel(kind: SnapshotKind?): String = stringResource(
 private const val MIN_RETAIN = 0
 private const val MAX_RETAIN = 30
 
-/** 选择对比基准的弹窗：列表滚动，取消基准是底部一个小按钮。 */
+/** 选择对比基准的弹窗：列表滚动；底部分别是清除基准与关闭。 */
 @Composable
 private fun BasePickerDialog(
     files: List<java.io.File>,
@@ -299,8 +300,9 @@ private fun BasePickerDialog(
     onPick: (String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    EtaWindowDialog(
+    GlassDialog(
         show = true,
+        backdrop = currentGlassOverlayBackdrop(),
         title = stringResource(R.string.prompt_snapshot_base_picker_title),
         summary = stringResource(R.string.prompt_snapshot_base_hint),
         onDismissRequest = onDismiss,
@@ -342,19 +344,13 @@ private fun BasePickerDialog(
                 }
             }
         }
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            EtaTextButton(
-                text = stringResource(R.string.prompt_snapshot_base_clear),
-                onClick = { onPick(null) },
-                enabled = baseName != null,
-            )
-            EtaTextButton(
-                text = stringResource(R.string.prompt_snapshot_base_close),
-                onClick = onDismiss,
-            )
-        }
+        DialogActions(
+            confirmText = stringResource(R.string.prompt_snapshot_base_close),
+            cancelText = stringResource(R.string.prompt_snapshot_base_clear),
+            cancelEnabled = baseName != null,
+            onCancel = { onPick(null) },
+            onConfirm = onDismiss,
+            modifier = Modifier.padding(top = 12.dp),
+        )
     }
 }

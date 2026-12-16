@@ -29,6 +29,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.EtaSwitchPreference
+import io.github.mangi.eta.ui.components.PreferenceGroupItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -171,25 +172,33 @@ internal fun ToolSwitchRow(
     state: ToolSelectorState,
     onChange: (ToolSelectorState) -> Unit,
 ) {
-    EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) {
-        EtaSwitchPreference(
-            title = AgentToolNaming.face(name).label,
-            summary = name,
-            checked = name in state.allowed,
-            onCheckedChange = { checked ->
-                onChange(state.copy(allowed = if (checked) state.allowed + name else state.allowed - name))
-            },
-        )
-    }
+    EtaSwitchPreference(
+        title = AgentToolNaming.face(name).label,
+        summary = name,
+        checked = name in state.allowed,
+        onCheckedChange = { checked ->
+            onChange(state.copy(allowed = if (checked) state.allowed + name else state.allowed - name))
+        },
+    )
 }
 
-internal fun LazyListScope.toolSwitchRow(
-    name: String,
+/** 一组工具开关共用一张 HyperOS 4 分组卡片（首尾圆角由 PreferenceGroupItem 处理）。 */
+internal fun LazyListScope.toolSwitchRows(
+    names: List<String>,
     state: ToolSelectorState,
     onChange: (ToolSelectorState) -> Unit,
     keyPrefix: String,
 ) {
-    item(key = keyPrefix + name) { ToolSwitchRow(name = name, state = state, onChange = onChange) }
+    names.forEachIndexed { index, name ->
+        item(key = keyPrefix + name) {
+            PreferenceGroupItem(
+                isFirst = index == 0,
+                isLast = index == names.lastIndex,
+            ) {
+                ToolSwitchRow(name = name, state = state, onChange = onChange)
+            }
+        }
+    }
 }
 
 /**
@@ -253,7 +262,7 @@ internal fun LazyListScope.toolSelectionItems(
                 }
             }
         }
-        results.forEach { name -> toolSwitchRow(name, state, onChange, "search-") }
+        toolSwitchRows(results, state, onChange, "search-")
         return
     }
 
@@ -321,7 +330,7 @@ internal fun LazyListScope.toolSelectionItems(
                 )
             }
         }
-        tools.forEach { name -> toolSwitchRow(name, state, onChange, "cat-") }
+        toolSwitchRows(tools, state, onChange, "cat-")
         return
     }
 

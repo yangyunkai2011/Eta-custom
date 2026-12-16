@@ -30,6 +30,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
+import io.github.mangi.eta.ui.components.PreferenceGroupItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -130,7 +131,10 @@ internal fun PromptIntegrityScreen(onBack: () -> Unit) {
             }
             items(current.findings.size, key = { index -> "finding-$index" }) { index ->
                 val finding = current.findings[index]
-                EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+                PreferenceGroupItem(
+                    isFirst = index == 0,
+                    isLast = index == current.findings.lastIndex,
+                ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                         Text(
                             text = finding.title,

@@ -32,6 +32,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
+import io.github.mangi.eta.ui.components.PreferenceGroupItem
 import org.json.JSONArray
 import org.json.JSONObject
 import top.yukonga.miuix.kmp.basic.Text
@@ -127,7 +128,10 @@ internal fun PromptEffectiveScreen(
             val segment = pv.system.optJSONObject(index)
             val text = segment?.optString("text").orEmpty()
             val kind = AgentSnapshotAnalysis.classifySegment(text)
-            EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            PreferenceGroupItem(
+                isFirst = index == 0,
+                isLast = index == pv.system.length() - 1,
+            ) {
                 EtaArrowPreference(
                     title = segmentLabel(kind),
                     summary = stringResource(R.string.prompt_effective_chars, segment?.optInt("chars") ?: 0),
@@ -222,7 +226,10 @@ internal fun PromptEffectiveItemScreen(
             items(tools.length(), key = { index -> "tool-$index" }) { index ->
                 val tool = tools.optJSONObject(index) ?: return@items
                 val name = tool.optString("name")
-                EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) {
+                PreferenceGroupItem(
+                    isFirst = index == 0,
+                    isLast = index == tools.length() - 1,
+                ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text(text = AgentToolNaming.face(name).label, style = MiuixTheme.textStyles.body2)
                         Text(

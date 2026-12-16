@@ -34,6 +34,7 @@ import io.github.mangi.eta.ui.components.EtaPreferenceGroup
 import io.github.mangi.eta.ui.components.EtaPreferenceGroupTitle
 import io.github.mangi.eta.ui.components.EtaPreferenceIcon
 import io.github.mangi.eta.ui.components.MiuixScaffoldPage
+import io.github.mangi.eta.ui.components.PreferenceGroupItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
@@ -297,24 +298,25 @@ internal fun PromptSnapshotDetailScreen(
             val text = message.optString("text")
             val kind = AgentSnapshotAnalysis.classifySegment(text)
             val expanded = expandedSegment == index
-            EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp)) {
+            PreferenceGroupItem(
+                isFirst = index == 0,
+                isLast = index == (system?.length() ?: 1) - 1,
+            ) {
                 EtaExpandPreference(
-expanded = expanded,
+                    expanded = expanded,
                     title = stringResource(
                         R.string.prompt_snapshot_segment_row,
                         segmentLabel(kind),
                         message.optInt("chars"),
                     ),
                     summary = text.replace('\n', ' ').take(48),
-                    startAction = { EtaPreferenceIcon(icon = Icons.Rounded.ViewAgenda, tint = EtaPreferenceColors.Blue) },
                     onClick = { expandedSegment = if (expanded) null else index },
                 )
                 if (expanded) {
-                    EtaPreferenceDivider(hasLeading = true)
                     Text(
                         text = text,
                         style = MiuixTheme.textStyles.footnote2,
-                        modifier = Modifier.padding(16.dp),
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     )
                 }
             }
@@ -344,7 +346,10 @@ expanded = showTools,
         if (showTools) {
             items(tools?.length() ?: 0, key = { index -> "tool-$index" }) { index ->
                 val tool = tools?.optJSONObject(index) ?: return@items
-                EtaPreferenceGroup(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 1.dp)) {
+                PreferenceGroupItem(
+                    isFirst = index == 0,
+                    isLast = index == (tools?.length() ?: 1) - 1,
+                ) {
                     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
                         Text(
                             text = tool.optString("name"),
