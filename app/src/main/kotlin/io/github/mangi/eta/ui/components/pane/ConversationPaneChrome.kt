@@ -62,7 +62,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
@@ -71,7 +70,6 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.layout.rememberFloatingBottomBarInsets
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -103,6 +101,9 @@ import io.github.mangi.eta.ui.components.color
 import io.github.mangi.eta.ui.components.label
 import io.github.mangi.eta.ui.components.progressiveTopBarBackdrop
 import androidx.compose.runtime.getValue
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.compose.runtime.setValue
 
 internal object ConversationPanelMetrics {
@@ -459,6 +460,13 @@ internal fun ConversationPaneBottomDock(
             }
         }
     }
+    // 搜索展开时优先由返回键收起搜索（与原先 SearchBar 内部的行为一致），不关闭侧栏。
+    val searchBackState = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(
+        state = searchBackState,
+        isBackEnabled = searchExpanded,
+        onBackCompleted = { setSearchExpanded(false) },
+    )
     // 侧栏收起或进入多选时同步退出搜索态，确保不会在后台残留焦点或抢占返回键。
     LaunchedEffect(isRevealed, selectionMode) {
         if ((!isRevealed || selectionMode) && searchExpanded) {
@@ -475,6 +483,16 @@ internal fun ConversationPaneBottomDock(
     val cancelText = stringResource(R.string.action_cancel)
     val placeholder = stringResource(R.string.conversation_search_hint)
     val clearDescription = stringResource(R.string.page_clear_84fcd7)
+    // 搜索展开/收起：弹簧驱动的一体化形变（搜索圆按钮 → 满宽输入框 + 关闭按钮）
+    val searchMorph by animateFloatAsState(
+        targetValue = if (searchExpanded) 1f else 0f,
+        animationSpec = if (searchExpanded) {
+            spring(dampingRatio = 0.86f, stiffness = 460f)
+        } else {
+            spring(dampingRatio = 0.94f, stiffness = 520f)
+        },
+        label = "PaneDockSearchMorph",
+    )
 
     BottomBarBackdrop(
         progressiveBackdrop = progressiveTopBarBackdrop(backdrop),
@@ -520,122 +538,23 @@ internal fun ConversationPaneBottomDock(
                             },
                     ) {
                         val horizontalMargin = ConversationPanelMetrics.PaneHorizontalPadding + 4.dp
-                        if (searchExpanded) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = horizontalMargin),
-                            ) {
-                                SearchBar(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    insideMargin = DpSize(0.dp, 0.dp),
-                                    expanded = true,
-                                    onExpandedChange = setSearchExpanded,
-                                    inputField = {
-                                        InputField(
-                                            query = query,
-                                            onQueryChange = onSearchChange,
-                                            onSearch = {
-                                                keyboard?.hide()
-                                                focusManager.clearFocus()
-                                            },
-                                            expanded = true,
-                                            onExpandedChange = setSearchExpanded,
-                                            label = placeholder,
-                                            color = Color.Transparent,
-                                            textStyle = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
-                                            modifier = Modifier
-                                                .height(ConversationPanelMetrics.BottomDockHeight)
-                                                .glassPanel(
-                                                    backdrop = activeBackdrop,
-                                                    shape = pillShape,
-                                                    style = GlassDefaults.style(isDark),
-                                                    material = GlassTopAppBarDefaults.buttonMaterial(),
-                                                    stroke = GlassTopAppBarDefaults.buttonStroke(),
-                                                    shadow = GlassShadows.Regular,
-                                                    shading = false,
-                                                    fallback = Modifier
-                                                        .clip(CircleShape)
-                                                        .background(fallbackBg),
-                                                ),
-                                            leadingIcon = {
-                                                Icon(
-                                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
-                                                    contentDescription = null,
-                                                    modifier = Modifier
-                                                        .padding(start = 14.dp, end = 8.dp)
-                                                        .size(20.dp),
-                                                    tint = colors.primary,
-                                                )
-                                            },
-                                            trailingIcon = {
-                                                AnimatedVisibility(
-                                                    visible = query.isNotEmpty(),
-                                                    enter = fadeIn() + scaleIn(initialScale = 0.8f),
-                                                    exit = fadeOut() + scaleOut(targetScale = 0.8f),
-                                                ) {
-                                                    Box(
-                                                        modifier = Modifier
-                                                            .padding(end = 8.dp)
-                                                            .size(28.dp)
-                                                            .clip(CircleShape)
-                                                            .semantics { contentDescription = clearDescription }
-                                                            .clickable(role = Role.Button) { onSearchChange("") },
-                                                        contentAlignment = Alignment.Center,
-                                                    ) {
-                                                        Icon(
-                                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.SearchBoxClear),
-                                                            contentDescription = null,
-                                                            modifier = Modifier.size(18.dp),
-                                                            tint = colors.onSurfaceVariantActions,
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                        )
-                                    },
-                                    outsideEndAction = {
-                                        Box(
-                                            modifier = Modifier.padding(
-                                                start = ConversationPanelMetrics.BottomDockGap,
-                                                top = 16.dp,
-                                                bottom = 16.dp,
-                                            ),
-                                        ) {
-                                            GlassIconButton(
-                                                onClick = { setSearchExpanded(false) },
-                                                backdrop = activeBackdrop,
-                                                size = ConversationPanelMetrics.DockButtonSize,
-                                            ) {
-                                                Icon(
-                                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
-                                                    contentDescription = cancelText,
-                                                    modifier = Modifier.size(24.dp),
-                                                    tint = colors.onSurface,
-                                                )
-                                            }
-                                        }
-                                    },
-                                    content = {},
-                                )
-                            }
-                        } else {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = horizontalMargin),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                        DockSearchMorphLayout(
+                            progress = { searchMorph },
+                            horizontalMargin = horizontalMargin,
+                            gap = ConversationPanelMetrics.BottomDockGap,
+                            searchExpanded = searchExpanded,
+                            searchButton = {
                                 PaneDockCircleButton(
                                     icon = MiuixIcons.Symbol.Search,
                                     contentDescription = placeholder,
-                                    enabled = !selectionMode,
+                                    enabled = !selectionMode && !searchExpanded,
                                     backdrop = activeBackdrop,
                                     onClick = { setSearchExpanded(true) },
                                 )
+                            },
+                            actionButtons = {
                                 PaneDockActionButtons(
-                                    enabled = !selectionMode,
+                                    enabled = !selectionMode && !searchExpanded,
                                     tokenUsageDesc = tokenUsageDesc,
                                     charactersDesc = charactersDesc,
                                     promptStudioDesc = promptStudioDesc,
@@ -646,8 +565,86 @@ internal fun ConversationPaneBottomDock(
                                     onOpenPromptStudio = onOpenPromptStudio,
                                     onOpenSettings = onOpenSettings,
                                 )
-                            }
-                        }
+                            },
+                            searchField = {
+                                InputField(
+                                    query = query,
+                                    onQueryChange = onSearchChange,
+                                    onSearch = {
+                                        keyboard?.hide()
+                                        focusManager.clearFocus()
+                                    },
+                                    expanded = searchExpanded,
+                                    onExpandedChange = setSearchExpanded,
+                                    label = placeholder,
+                                    color = Color.Transparent,
+                                    textStyle = MiuixTheme.textStyles.body1.copy(fontSize = 15.sp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(ConversationPanelMetrics.BottomDockHeight)
+                                        .glassPanel(
+                                            backdrop = activeBackdrop,
+                                            shape = pillShape,
+                                            style = GlassDefaults.style(isDark),
+                                            material = GlassTopAppBarDefaults.buttonMaterial(),
+                                            stroke = GlassTopAppBarDefaults.buttonStroke(),
+                                            shadow = GlassShadows.Regular,
+                                            shading = false,
+                                            fallback = Modifier
+                                                .clip(CircleShape)
+                                                .background(fallbackBg),
+                                        ),
+                                    leadingIcon = {
+                                        Icon(
+                                            painter = rememberSymbolPainter(MiuixIcons.Symbol.Search),
+                                            contentDescription = null,
+                                            modifier = Modifier
+                                                .padding(start = 14.dp, end = 8.dp)
+                                                .size(20.dp),
+                                            tint = if (searchExpanded) colors.primary else colors.onSurfaceVariantSummary,
+                                        )
+                                    },
+                                    trailingIcon = {
+                                        AnimatedVisibility(
+                                            visible = query.isNotEmpty(),
+                                            enter = fadeIn() + scaleIn(initialScale = 0.8f),
+                                            exit = fadeOut() + scaleOut(targetScale = 0.8f),
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .padding(end = 8.dp)
+                                                    .size(28.dp)
+                                                    .clip(CircleShape)
+                                                    .semantics { contentDescription = clearDescription }
+                                                    .clickable(role = Role.Button) { onSearchChange("") },
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Icon(
+                                                    painter = rememberSymbolPainter(MiuixIcons.Symbol.SearchBoxClear),
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(18.dp),
+                                                    tint = colors.onSurfaceVariantActions,
+                                                )
+                                            }
+                                        }
+                                    },
+                                )
+                            },
+                            closeButton = {
+                                GlassIconButton(
+                                    onClick = { setSearchExpanded(false) },
+                                    backdrop = activeBackdrop,
+                                    size = ConversationPanelMetrics.DockButtonSize,
+                                ) {
+                                    Icon(
+                                        painter = rememberSymbolPainter(MiuixIcons.Symbol.Close1),
+                                        contentDescription = cancelText,
+                                        modifier = Modifier.size(24.dp),
+                                        tint = colors.onSurface,
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
                 if (selectionMode || keepBothBarsMounted) {
@@ -809,6 +806,123 @@ private fun PaneSelectionBottomBar(
                 color = deleteContentColor,
                 maxLines = 1,
             )
+        }
+    }
+}
+
+/**
+ * 底栏搜索形变布局：收起态（左侧搜索圆按钮 + 右侧快捷圆形按钮）与展开态（满宽输入框 + 关闭按钮）
+ * 按 [progress] 连续插值，形成从圆按钮长成输入框的一体化动效。
+ *
+ * - 搜索圆按钮：先快速淡出并轻微缩小，让位给展开中的输入框；
+ * - 右侧快捷按钮：向右滑出并淡出；
+ * - 输入框：左缘固定，宽度从圆按钮尺寸平滑长到满宽（圆角因此自然从圆变成胶囊）；
+ * - 关闭按钮：等输入框接近满宽后再从右侧轻轻滑入淡显。
+ */
+@Composable
+private fun DockSearchMorphLayout(
+    progress: () -> Float,
+    horizontalMargin: Dp,
+    gap: Dp,
+    searchExpanded: Boolean,
+    searchButton: @Composable () -> Unit,
+    actionButtons: @Composable () -> Unit,
+    searchField: @Composable () -> Unit,
+    closeButton: @Composable () -> Unit,
+) {
+    Layout(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalMargin),
+        content = {
+            Box(
+                modifier = if (searchExpanded) {
+                    Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}
+                } else Modifier,
+            ) { searchButton() }
+            Box(
+                modifier = if (searchExpanded) {
+                    Modifier.focusProperties { canFocus = false }.clearAndSetSemantics {}
+                } else Modifier,
+            ) { actionButtons() }
+            Box(
+                modifier = Modifier
+                    .focusProperties { canFocus = searchExpanded }
+                    .then(if (searchExpanded) Modifier else Modifier.clearAndSetSemantics {}),
+            ) { searchField() }
+            Box(
+                modifier = Modifier
+                    .focusProperties { canFocus = searchExpanded }
+                    .then(if (searchExpanded) Modifier else Modifier.clearAndSetSemantics {}),
+            ) { closeButton() }
+        },
+    ) { measurables, constraints ->
+        val p = progress().fastCoerceIn(0f, 1f)
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val searchPlaceable = measurables[0].measure(loose)
+        val actionsPlaceable = measurables[1].measure(loose)
+        val closePlaceable = measurables[3].measure(loose)
+        val innerWidth = constraints.maxWidth
+        val gapPx = gap.roundToPx()
+        val minPill = searchPlaceable.width.coerceAtLeast(1)
+        val maxPill = (innerWidth - closePlaceable.width - gapPx).coerceAtLeast(minPill)
+        val pillWidth = (minPill + (maxPill - minPill) * p).fastRoundToInt().coerceIn(1, innerWidth)
+        val fieldPlaceable = measurables[2].measure(
+            Constraints.fixedWidth(pillWidth).copy(minHeight = 0, maxHeight = Constraints.Infinity),
+        )
+        val height = maxOf(
+            searchPlaceable.height,
+            actionsPlaceable.height,
+            fieldPlaceable.height,
+            closePlaceable.height,
+            ConversationPanelMetrics.DockButtonSize.roundToPx(),
+        )
+        layout(innerWidth, height) {
+            // 收起态左侧搜索圆按钮：迅速淡出并轻轻缩小。
+            val searchAlpha = (1f - p / 0.42f).fastCoerceIn(0f, 1f)
+            if (searchAlpha > 0.01f) {
+                searchPlaceable.placeWithLayer(x = 0, y = (height - searchPlaceable.height) / 2) {
+                    alpha = searchAlpha
+                    val s = 0.82f + 0.18f * searchAlpha
+                    scaleX = s
+                    scaleY = s
+                }
+            }
+            // 收起态右侧快捷按钮：向右滑出并淡出。
+            val actionsAlpha = (1f - p / 0.58f).fastCoerceIn(0f, 1f)
+            if (actionsAlpha > 0.01f) {
+                val slide = (1f - actionsAlpha) * 56.dp.toPx()
+                actionsPlaceable.placeWithLayer(
+                    x = innerWidth - actionsPlaceable.width,
+                    y = (height - actionsPlaceable.height) / 2,
+                ) {
+                    alpha = actionsAlpha
+                    translationX = slide
+                    val s = 0.86f + 0.14f * actionsAlpha
+                    scaleX = s
+                    scaleY = s
+                }
+            }
+            // 展开态输入框：宽度随进度从圆按钮尺寸长到满宽，淡入略滞后于圆按钮淡出。
+            val fieldAlpha = (p / 0.30f).fastCoerceIn(0f, 1f)
+            if (p > 0.002f) {
+                fieldPlaceable.placeWithLayer(x = 0, y = (height - fieldPlaceable.height) / 2) {
+                    alpha = fieldAlpha
+                    val s = 0.94f + 0.06f * fieldAlpha
+                    scaleY = s
+                }
+            }
+            // 关闭按钮：等输入框接近满宽再从右侧轻轻滑入淡显。
+            val closeAlpha = ((p - 0.55f) / 0.4f).fastCoerceIn(0f, 1f)
+            if (closeAlpha > 0.01f) {
+                closePlaceable.placeWithLayer(
+                    x = innerWidth - closePlaceable.width,
+                    y = (height - closePlaceable.height) / 2,
+                ) {
+                    alpha = closeAlpha
+                    translationX = (1f - closeAlpha) * (-14.dp.toPx())
+                }
+            }
         }
     }
 }
