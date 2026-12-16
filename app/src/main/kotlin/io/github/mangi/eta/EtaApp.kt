@@ -32,6 +32,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         super.onCreate()
         AppStrings.init(this)
         Prefs.initLocal(this)
+        io.github.mangi.eta.agent.model.AgentRequestSnapshot.init(this)
         if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
             return
         }

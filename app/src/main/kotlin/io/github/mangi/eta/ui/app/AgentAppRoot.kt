@@ -965,6 +965,72 @@ fun AgentAppRoot(
                 },
             )
         }
+        secondaryEntry<AppRoute.PromptStudio>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptStudioScreen(
+                onBack = onPop,
+                onNavigate = onPush,
+            )
+        }
+        secondaryEntry<AppRoute.PromptEditor>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptEditorScreen(
+                onBack = onPop,
+                onOpenNewPreset = { onPush(AppRoute.PromptPresetEditor(null)) },
+                onManageGroups = { onPush(AppRoute.PromptToolGroups) },
+            )
+        }
+        secondaryEntry<AppRoute.PromptVersions>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptVersionsScreen(onBack = onPop)
+        }
+        secondaryEntry<AppRoute.PromptTools>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptToolsScreen(
+                onBack = onPop,
+                onManageGroups = { onPush(AppRoute.PromptToolGroups) },
+            )
+        }
+        secondaryEntry<AppRoute.PromptPresets>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptPresetsScreen(
+                onBack = onPop,
+                onEditPreset = { name -> onPush(AppRoute.PromptPresetEditor(name)) },
+            )
+        }
+        secondaryEntry<AppRoute.PromptPresetEditor>(swipeDismiss, showTopBarBackButton) { route ->
+            io.github.mangi.eta.ui.screens.prompts.PromptEditorScreen(
+                onBack = onPop,
+                presetMode = true,
+                presetName = route.name,
+                onManageGroups = { onPush(AppRoute.PromptToolGroups) },
+            )
+        }
+        secondaryEntry<AppRoute.PromptSnapshots>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptSnapshotsScreen(
+                onBack = onPop,
+                onOpen = { fileName -> onPush(AppRoute.PromptSnapshotDetail(fileName)) },
+            )
+        }
+        secondaryEntry<AppRoute.PromptSnapshotDetail>(swipeDismiss, showTopBarBackButton) { route ->
+            io.github.mangi.eta.ui.screens.prompts.PromptSnapshotDetailScreen(
+                fileName = route.fileName,
+                onBack = onPop,
+            )
+        }
+        secondaryEntry<AppRoute.PromptEffective>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptEffectiveScreen(
+                onBack = onPop,
+                onOpenSegment = { index -> onPush(AppRoute.PromptEffectiveItem(index)) },
+            )
+        }
+        secondaryEntry<AppRoute.PromptEffectiveItem>(swipeDismiss, showTopBarBackButton) { route ->
+            io.github.mangi.eta.ui.screens.prompts.PromptEffectiveItemScreen(
+                segment = route.segment,
+                onBack = onPop,
+            )
+        }
+        secondaryEntry<AppRoute.PromptToolGroups>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptToolGroupsScreen(onBack = onPop)
+        }
+        secondaryEntry<AppRoute.PromptIntegrity>(swipeDismiss, showTopBarBackButton) {
+            io.github.mangi.eta.ui.screens.prompts.PromptIntegrityScreen(onBack = onPop)
+        }
         secondaryEntry<AppRoute.LinuxEnvironment>(swipeDismiss, showTopBarBackButton) {
             LinuxEnvironmentScreen(
                 context = context,
@@ -1897,6 +1963,18 @@ internal fun AppRoute.isSettingsDetailRoute(): Boolean = when (this) {
     AppRoute.SpeechSynthesis,
     AppRoute.SpeechOss,
     AppRoute.DataBackup,
+    AppRoute.PromptStudio,
+    AppRoute.PromptEditor,
+    AppRoute.PromptVersions,
+    AppRoute.PromptTools,
+    AppRoute.PromptPresets,
+    AppRoute.PromptSnapshots,
+    is AppRoute.PromptSnapshotDetail,
+    is AppRoute.PromptPresetEditor,
+    AppRoute.PromptIntegrity,
+    AppRoute.PromptEffective,
+    is AppRoute.PromptEffectiveItem,
+    AppRoute.PromptToolGroups,
     AppRoute.Memory,
     AppRoute.LinuxEnvironment,
     AppRoute.SharedFolders,

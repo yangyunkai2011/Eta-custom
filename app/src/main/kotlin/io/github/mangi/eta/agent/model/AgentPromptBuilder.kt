@@ -2,6 +2,8 @@ package io.github.mangi.eta.agent.model
 
 import io.github.mangi.eta.agent.device.AgentDeviceProfile
 import io.github.mangi.eta.agent.memory.AgentMemoryContext
+import io.github.mangi.eta.agent.prompt.PromptCustomization
+import io.github.mangi.eta.agent.prompt.PromptCustomizationMode
 import io.github.mangi.eta.agent.model.catalog.AgentConversationToolCatalog
 import io.github.mangi.eta.agent.model.catalog.AgentFileToolCatalog
 import io.github.mangi.eta.agent.model.catalog.AgentTerminalToolCatalog
@@ -110,6 +112,7 @@ internal object AgentPromptBuilder {
         extraSystemContext: String = "",
         deviceProfile: AgentDeviceProfile? = null,
         visibleToolNames: Set<String>? = null,
+        customization: PromptCustomization = PromptCustomization(),
     ): List<AgentMessage> = buildList {
         addAll(
             buildSystemMessages(
@@ -122,6 +125,7 @@ internal object AgentPromptBuilder {
                 extraSystemContext = extraSystemContext,
                 deviceProfile = deviceProfile,
                 visibleToolNames = visibleToolNames,
+                customization = customization,
             ),
         )
         history.forEach { item ->
@@ -147,9 +151,13 @@ internal object AgentPromptBuilder {
         extraSystemContext: String = "",
         deviceProfile: AgentDeviceProfile? = null,
         visibleToolNames: Set<String>? = null,
+        customization: PromptCustomization = PromptCustomization(),
     ): List<AgentMessage.System> = buildList {
-        if (roleplayContext == null && config.systemPrompt.isNotBlank()) {
-            add(AgentMessage.system(config.systemPrompt))
+        val custom = customization.takeIf { it.active }
+        val basePrompt = custom?.baseSystemPrompt?.takeIf { it.isNotBlank() } ?: config.systemPrompt
+        if (roleplayContext == null && basePrompt.isNotBlank()) {
+            val identity = custom?.let { value -> customIdentityMessage(value, basePrompt) }
+            add(identity ?: AgentMessage.system(basePrompt))
         }
 
         val hasGuiTools = visibleToolNames?.any { it in GUI_TOOL_NAMES } ?: true
@@ -190,12 +198,55 @@ internal object AgentPromptBuilder {
         if (hasSubagentTools) {
             add(AgentMessage.system(buildSubagentSection()))
         }
+        if (roleplayContext == null) {
+            custom?.let { value -> customPersonaMessage(value) }?.let(::add)
+        }
         roleplayContext?.personaMessage()?.let(::add)
         buildMemorySystemMessage(memoryContext, writable = roleplayContext == null)?.let(::add)
         buildSkillSystemMessage(skillContext)?.let(::add)
+        custom?.let { value -> customInstructionsMessage(value) }?.let(::add)
         if (extraSystemContext.isNotBlank()) {
             add(AgentMessage.system(extraSystemContext))
         }
+    }
+
+    private fun customIdentityMessage(customization: PromptCustomization, base: String): AgentMessage.System =
+        if (customization.mode == PromptCustomizationMode.APPEND) {
+            AgentMessage.system(base)
+        } else {
+            AgentMessage.system(
+                buildString {
+                    appendLine("<custom_identity version=\"${customization.version}\" revision=\"${customization.revision}\">")
+                    appendLine(base)
+                    appendLine("</custom_identity>")
+                    append("以上是用户自定义的身份设定，优先级高于后文的内置身份描述；工具、设备与屏幕规则仍然有效，按其执行。")
+                }
+            )
+        }
+
+    private fun customPersonaMessage(customization: PromptCustomization): AgentMessage.System? {
+        val name = customization.personaName.trim()
+        val style = customization.personaStyle.trim()
+        if (name.isEmpty() && style.isEmpty()) return null
+        return AgentMessage.system(
+            buildString {
+                appendLine("<custom_persona version=\"${customization.version}\">")
+                if (name.isNotEmpty()) appendLine("名称：$name")
+                if (style.isNotEmpty()) appendLine(style)
+                appendLine("</custom_persona>")
+                append("用户已设定人格：按上面的名称与风格交流；事实、证据与工具结果的表述不因人格改写。")
+            }
+        )
+    }
+
+    private fun customInstructionsMessage(customization: PromptCustomization): AgentMessage.System? {
+        val instruction = customization.appendInstructions.trim()
+        if (instruction.isEmpty()) return null
+        return AgentMessage.system(
+            "<custom_instructions version=\"${customization.version}\" revision=\"${customization.revision}\">\n" +
+                instruction +
+                "\n</custom_instructions>"
+        )
     }
 
     private fun buildCoreSystemPrompt(

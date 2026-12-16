@@ -36,6 +36,10 @@ import io.github.mangi.eta.agent.model.AgentMessage
 import io.github.mangi.eta.agent.model.AgentPromptBuilder
 import io.github.mangi.eta.agent.model.AgentToolBatchRecovery
 import io.github.mangi.eta.agent.model.AgentToolDefinition
+import io.github.mangi.eta.agent.model.AgentToolDirectory
+import io.github.mangi.eta.agent.tool.AgentConsolidatedTools
+import io.github.mangi.eta.agent.prompt.AgentToolPolicyStore
+import io.github.mangi.eta.agent.prompt.PromptCustomizationStore
 import io.github.mangi.eta.agent.model.AssistantScreenContextProjection
 import io.github.mangi.eta.agent.model.catalog.AgentToolCatalog
 import io.github.mangi.eta.agent.model.format.AgentTraceFormatter
@@ -139,10 +143,13 @@ internal object AgentModelClient {
         onEvent: (AgentEvent) -> Unit = {}
     ): ModelResponse.Text {
         config.validate()
+        // 自定义提示词与工具白名单是正式配置：每次 run 开始读一次，避免轮内改动让前缀反复失效。
+        val customization = PromptCustomizationStore.load()
+        val toolPolicy = AgentToolPolicyStore.load()
         val initialCapabilities = capabilitiesProvider()
         fun toolsFor(capabilities: AgentToolCapabilities): List<AgentToolDefinition> {
             if (rewriteReply) return emptyList()
-            val tools = AgentToolCatalog.build(
+            val directoryTools = AgentToolDirectory.build(
                 terminalTools = config.terminalTools,
                 browserTools = config.browserTools,
                 deviceDirectTools = config.deviceDirectTools,
@@ -154,12 +161,12 @@ internal object AgentModelClient {
                 memoryWritable = roleplayContext == null,
                 capabilities = capabilities,
                 localWebSearch = !config.usesHostedWebSearch,
+                policy = toolPolicy,
+                additionalTools = additionalTools,
+                rewriteReply = rewriteReply,
                 disabledTools = Prefs.disabledTools(),
             )
-            for (index in 0 until additionalTools.length()) {
-                tools.put(additionalTools.opt(index))
-            }
-            val filtered = toolFilter?.invoke(tools) ?: tools
+            val filtered = toolFilter?.invoke(directoryTools) ?: directoryTools
             return AgentToolDefinition.fromJsonArray(filtered)
         }
         val tools = toolsFor(initialCapabilities)
@@ -174,6 +181,7 @@ internal object AgentModelClient {
             extraSystemContext = extraSystemContext,
             deviceProfile = deviceProfile,
             visibleToolNames = initialVisibleToolNames,
+            customization = customization,
         )
         val messages = buildList {
             addAll(initialSystemMessages)
@@ -230,6 +238,7 @@ internal object AgentModelClient {
                     extraSystemContext,
                     deviceProfile = deviceProfile,
                     visibleToolNames = visibleNames,
+                    customization = customization,
                 )
                 for (index in systemMessages.indices) {
                     if (index < systemCount) messages[index] = systemMessages[index]
@@ -262,7 +271,17 @@ internal object AgentModelClient {
                     val args = runCatching { JSONObject(call.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: JSONObject()
                     capabilitiesProvider().unavailableCode(call.name, args)
                 }
-                if (unavailable == null) {
+                val resolvedPolicyName = AgentConsolidatedTools.resolveName(
+                    call.name, call.argumentsJson.ifBlank { "{}" },
+                )
+                if (!toolPolicy.allows(call.name) &&
+                    (resolvedPolicyName == null || !toolPolicy.allows(resolvedPolicyName))
+                ) {
+                    ToolResult(
+                        JSONObject().put("ok", false).put("code", "TOOL_NOT_ALLOWED_BY_POLICY")
+                            .put("message", "该工具不在本次工具白名单中，未执行").toString(),
+                    )
+                } else if (unavailable == null) {
                     toolExecutor.execute(call)
                 } else {
                     ToolResult(

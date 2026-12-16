@@ -690,6 +690,20 @@ private fun SettingsPageContent(
             }
         }
 
+        item(key = "section_prompt_studio_title") {
+            SmallTitle(stringResource(R.string.prompt_studio_section))
+        }
+        item(key = "section_prompt_studio") {
+            SettingsGroupCard {
+                ArrowPreference(
+                    title = stringResource(R.string.prompt_studio_title),
+                    summary = stringResource(R.string.prompt_studio_section_summary),
+                    onClick = { onNavigate(AppRoute.PromptStudio) },
+                    holdDownState = selectedRoute.matchesSettingsEntry(AppRoute.PromptStudio),
+                )
+            }
+        }
+
         item(key = "section_about_title") {
             SmallTitle(stringResource(R.string.ui_about_bed172))
         }
@@ -868,6 +882,20 @@ private fun AppRoute.settingsMasterEntry(): AppRoute? = when (this) {
     -> AppRoute.SpeechSettings
 
     AppRoute.DataBackup -> AppRoute.DataBackup
+
+    AppRoute.PromptStudio,
+    AppRoute.PromptEditor,
+    AppRoute.PromptVersions,
+    AppRoute.PromptTools,
+    AppRoute.PromptPresets,
+    AppRoute.PromptSnapshots,
+    is AppRoute.PromptSnapshotDetail,
+    is AppRoute.PromptPresetEditor,
+    AppRoute.PromptIntegrity,
+    AppRoute.PromptEffective,
+    is AppRoute.PromptEffectiveItem,
+    AppRoute.PromptToolGroups,
+    -> AppRoute.PromptStudio
     AppRoute.AssistantOverlaySettings -> AppRoute.AssistantOverlaySettings
     AppRoute.Permissions -> AppRoute.Permissions
     AppRoute.SystemEnhance -> AppRoute.SystemEnhance
