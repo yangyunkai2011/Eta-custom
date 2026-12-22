@@ -2090,6 +2090,8 @@
   <string name="appearance_group_fluid_cloud">Fluid Cloud</string>
   <string name="appearance_fluid_pinned">Keep in Fluid Cloud</string>
   <string name="appearance_fluid_pinned_summary">Keep an Eta shortcut in Fluid Cloud while idle</string>
+  <string name="appearance_fluid_minimal">Hide pinned icon and text</string>
+  <string name="appearance_fluid_minimal_summary">Hide the icon and “Idle” label inside the pinned capsule; the capsule keeps its size</string>
   <string name="execution_fluid_idle_title">Eta</string>
   <string name="execution_fluid_idle_text">Idle · tap to continue</string>
   <string name="execution_fluid_idle_chip">Idle</string>

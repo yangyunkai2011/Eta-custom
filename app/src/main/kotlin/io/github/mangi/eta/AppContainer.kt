@@ -56,10 +56,14 @@ internal class AppContainer(
         PredictiveBackController.apply(appContext.applicationInfo, predictiveBackEnabled)
 
         // 流体云常驻：进程重建后按持久化开关恢复空闲条目（关着则确保清掉残留）。
-        val fluidPinned = runBlocking(Dispatchers.IO) {
-            runCatching { SettingsDataStore.settings().overlayFluidPinned }.getOrDefault(false)
+        val fluidSettings = runBlocking(Dispatchers.IO) {
+            runCatching { SettingsDataStore.settings() }.getOrNull()
         }
-        AgentExecutionService.syncFluidPinned(appContext, fluidPinned)
+        AgentExecutionService.syncFluidPinned(
+            appContext,
+            fluidSettings?.overlayFluidPinned == true,
+            fluidSettings?.overlayFluidMinimal == true,
+        )
 
         agentMemoryRepository.init(appContext)
         providerRepository.init(appContext)

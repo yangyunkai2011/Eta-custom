@@ -239,6 +239,10 @@ internal class AgentExecutionService : Service() {
         private var suppressLiveUpdate: Boolean = false
         private var publishedSignature: String? = null
         @Volatile private var fluidPinned: Boolean = false
+        /** 常驻空闲胶囊是否隐藏图标与文字（胶囊大小不变）。 */
+        @Volatile private var fluidMinimal: Boolean = false
+        /** 空白占位：全角空格不被 trim，保持「空闲」两个字的宽度，视觉上全黑。 */
+        private const val FLUID_BLANK_CHIP = "\u3000\u3000"
 
         /**
          * Agent run 的当前状态，供通知与状态栏胶囊展示；null 表示没有 Agent run 在跑。
@@ -311,10 +315,11 @@ internal class AgentExecutionService : Service() {
          * 设置里切换「流体云常驻」时立即生效：没任务就跑空闲条目，没开就清掉。
          * 有任务在跑或服务在前台时不在这里动它，等任务结束后的收尾再按新开关处理。
          */
-        fun syncFluidPinned(context: Context, pinned: Boolean) {
+        fun syncFluidPinned(context: Context, pinned: Boolean, minimal: Boolean) {
             val app = context.applicationContext
             mainHandler.post {
                 fluidPinned = pinned
+                fluidMinimal = minimal
                 val busy = instance?.foregroundActive == true || leases.count() > 0
                 if (busy) return@post
                 if (pinned) publishIdleNotification(app) else cancelIdleNotification(app)
@@ -334,7 +339,9 @@ internal class AgentExecutionService : Service() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
                 )
                 val builder = NotificationCompat.Builder(app, CHANNEL)
-                    .setSmallIcon(R.drawable.ic_notification)
+                    .setSmallIcon(
+                        if (fluidMinimal) R.drawable.ic_notification_blank else R.drawable.ic_notification,
+                    )
                     .setColor(BRAND_COLOR)
                     .setContentTitle(app.getString(R.string.execution_fluid_idle_title))
                     .setContentText(app.getString(R.string.execution_fluid_idle_text))
@@ -344,7 +351,9 @@ internal class AgentExecutionService : Service() {
                     .setShowWhen(false)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-                    builder.setShortCriticalText(app.getString(R.string.execution_fluid_idle_chip))
+                    builder.setShortCriticalText(
+                        if (fluidMinimal) FLUID_BLANK_CHIP else app.getString(R.string.execution_fluid_idle_chip),
+                    )
                     builder.setRequestPromotedOngoing(true)
                 }
                 manager.notify(IDLE_NOTIFICATION_ID, builder.build())

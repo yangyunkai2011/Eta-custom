@@ -103,6 +103,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
     val coroutineScope = rememberCoroutineScope()
     val fluidSettings by remember { SettingsDataStore.settingsFlow() }.collectAsState(initial = null)
     val fluidPinned = fluidSettings?.overlayFluidPinned == true
+    val fluidMinimal = fluidSettings?.overlayFluidMinimal == true
 
     var densityScaleDraft by remember {
         mutableFloatStateOf((appearance.densityScale * 100f).roundToInt().toFloat())
@@ -363,7 +364,27 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
                     onCheckedChange = { enabled ->
                         coroutineScope.launch {
                             SettingsDataStore.updateSettings { it.copy(overlayFluidPinned = enabled) }
-                            AgentExecutionService.syncFluidPinned(context.applicationContext, enabled)
+                            AgentExecutionService.syncFluidPinned(
+                                context.applicationContext,
+                                enabled,
+                                fluidSettings?.overlayFluidMinimal == true,
+                            )
+                        }
+                    },
+                )
+                SwitchPreference(
+                    title = stringResource(R.string.appearance_fluid_minimal),
+                    summary = stringResource(R.string.appearance_fluid_minimal_summary),
+                    checked = fluidMinimal,
+                    enabled = fluidPinned,
+                    onCheckedChange = { enabled ->
+                        coroutineScope.launch {
+                            SettingsDataStore.updateSettings { it.copy(overlayFluidMinimal = enabled) }
+                            AgentExecutionService.syncFluidPinned(
+                                context.applicationContext,
+                                fluidSettings?.overlayFluidPinned == true,
+                                enabled,
+                            )
                         }
                     },
                 )

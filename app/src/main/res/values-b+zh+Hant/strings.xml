@@ -1966,6 +1966,8 @@
   <string name="appearance_group_fluid_cloud">流體雲</string>
   <string name="appearance_fluid_pinned">流體雲常駐</string>
   <string name="appearance_fluid_pinned_summary">閒置時也在流體雲保留一條 Eta 捷徑入口</string>
+  <string name="appearance_fluid_minimal">隱藏常駐圖示與文字</string>
+  <string name="appearance_fluid_minimal_summary">常駐膠囊內不顯示左側圖示和「閒置」文字，大小保持不變</string>
   <string name="execution_fluid_idle_title">Eta</string>
   <string name="execution_fluid_idle_text">閒置 · 點開繼續</string>
   <string name="execution_fluid_idle_chip">閒置</string>

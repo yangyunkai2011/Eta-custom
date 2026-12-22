@@ -2069,6 +2069,8 @@
   <string name="appearance_group_fluid_cloud">流体云</string>
   <string name="appearance_fluid_pinned">流体云常驻</string>
   <string name="appearance_fluid_pinned_summary">空闲时也在流体云保留一条 Eta 快捷入口</string>
+  <string name="appearance_fluid_minimal">隐藏常驻图标与文字</string>
+  <string name="appearance_fluid_minimal_summary">常驻胶囊内不显示左侧图标和「空闲」文字，大小保持不变</string>
   <string name="execution_fluid_idle_title">Eta</string>
   <string name="execution_fluid_idle_text">空闲 · 点开继续</string>
   <string name="execution_fluid_idle_chip">空闲</string>

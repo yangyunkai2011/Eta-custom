@@ -27,4 +27,6 @@ data class Settings(
     val appearance: AppearanceSettings = AppearanceSettings(),
     /** 流体云常驻：没有任务时也在流体云保留一条 Eta 空闲入口。 */
     val overlayFluidPinned: Boolean = false,
+    /** 流体云常驻时隐藏空闲胶囊里的图标与文字（大小不变，留空）。 */
+    val overlayFluidMinimal: Boolean = false,
 )
