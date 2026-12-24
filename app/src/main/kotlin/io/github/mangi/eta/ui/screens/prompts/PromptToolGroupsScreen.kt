@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -44,6 +45,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun PromptToolGroupsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var policy by remember { mutableStateOf(AgentToolPolicyStore.load()) }
     var groups by remember { mutableStateOf(ToolGroupStore.load()) }
     var expanded by remember { mutableStateOf<String?>(null) }
@@ -59,9 +61,9 @@ internal fun PromptToolGroupsScreen(onBack: () -> Unit) {
         )
         if (AgentToolPolicyStore.save(next)) {
             policy = next
-            toast(context, context.getString(R.string.prompt_groups_applied, label, existing.size))
+            toast(context, resources.getString(R.string.prompt_groups_applied, label, existing.size))
         } else {
-            toast(context, context.getString(R.string.prompt_studio_save_failed))
+            toast(context, resources.getString(R.string.prompt_studio_save_failed))
         }
     }
 
@@ -153,7 +155,7 @@ tone = EtaActionTone.Danger,
                                 if (ToolGroupStore.deleteGroup(group.name)) {
                                     groups = ToolGroupStore.load()
                                     expanded = null
-                                    toast(context, context.getString(R.string.prompt_groups_deleted, group.name))
+                                    toast(context, resources.getString(R.string.prompt_groups_deleted, group.name))
                                 }
                             },
                         )
@@ -178,11 +180,11 @@ tone = EtaActionTone.Danger,
                             onClick = {
                                 val target = renameInput.trim()
                                 if (target.isEmpty()) {
-                                    toast(context, context.getString(R.string.prompt_groups_name_required))
+                                    toast(context, resources.getString(R.string.prompt_groups_name_required))
                                 } else if (ToolGroupStore.renameGroup(group.name, target)) {
                                     groups = ToolGroupStore.load()
                                     expanded = target
-                                    toast(context, context.getString(R.string.prompt_groups_renamed))
+                                    toast(context, resources.getString(R.string.prompt_groups_renamed))
                                 }
                             },
                         )
@@ -226,11 +228,11 @@ tone = EtaActionTone.Danger,
                     onClick = {
                         val target = newName.trim()
                         if (target.isEmpty()) {
-                            toast(context, context.getString(R.string.prompt_groups_name_required))
+                            toast(context, resources.getString(R.string.prompt_groups_name_required))
                         } else if (ToolGroupStore.saveGroup(target, policy.allowedTools.filter { it in ALL_TOOL_NAMES }.toSet())) {
                             groups = ToolGroupStore.load()
                             newName = ""
-                            toast(context, context.getString(R.string.prompt_groups_saved, target))
+                            toast(context, resources.getString(R.string.prompt_groups_saved, target))
                         }
                     },
                 )

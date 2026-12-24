@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -50,6 +51,7 @@ internal fun PromptSnapshotDetailScreen(
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val file = remember(fileName) { AgentRequestSnapshot.list().firstOrNull { it.name == fileName } }
     val json = remember(fileName) { file?.let(AgentRequestSnapshot::read) }
     var baseName by remember { mutableStateOf(AgentRequestSnapshot.baseName()) }
@@ -66,7 +68,7 @@ internal fun PromptSnapshotDetailScreen(
         val ok = runCatching {
             context.contentResolver.openOutputStream(uri)?.use { output -> output.write(target.readBytes()) } != null
         }.getOrDefault(false)
-        toast(context, context.getString(if (ok) R.string.prompt_snapshot_exported else R.string.prompt_snapshot_export_failed))
+        toast(context, resources.getString(if (ok) R.string.prompt_snapshot_exported else R.string.prompt_snapshot_export_failed))
     }
 
     val baseJson = remember(baseName, fileName) {

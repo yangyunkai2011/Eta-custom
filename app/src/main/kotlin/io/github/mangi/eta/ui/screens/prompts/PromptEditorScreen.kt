@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -59,6 +60,7 @@ internal fun PromptEditorScreen(
     onManageGroups: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var mcpToolNames by remember { mutableStateOf(emptyList<String>()) }
     LaunchedEffect(Unit) { mcpToolNames = loadMcpToolNames() }
     val currentProfile = remember { PromptCustomizationStore.load() }
@@ -70,7 +72,7 @@ internal fun PromptEditorScreen(
     var savedProfile by remember { mutableStateOf(currentProfile) }
     var name by remember {
         mutableStateOf(
-            existing?.name?.let { if (existing.builtin) context.getString(R.string.prompt_preset_copy_name, it) else it }
+            existing?.name?.let { if (existing.builtin) resources.getString(R.string.prompt_preset_copy_name, it) else it }
                 ?: "",
         )
     }
@@ -153,16 +155,16 @@ internal fun PromptEditorScreen(
         val policySaved = AgentToolPolicyStore.save(currentPolicy.copy(mode = toolMode, allowedTools = allowed))
         if (profileSaved && policySaved) {
             savedProfile = next
-            toast(context, context.getString(R.string.prompt_studio_saved, next.version))
+            toast(context, resources.getString(R.string.prompt_studio_saved, next.version))
         } else {
-            toast(context, context.getString(R.string.prompt_studio_save_failed))
+            toast(context, resources.getString(R.string.prompt_studio_save_failed))
         }
     }
 
     fun savePreset() {
         val trimmed = name.trim()
         if (trimmed.isEmpty()) {
-            toast(context, context.getString(R.string.prompt_preset_editor_need_name))
+            toast(context, resources.getString(R.string.prompt_preset_editor_need_name))
             return
         }
         val template = existing ?: PromptPreset.fromCustomization(currentProfile, currentPolicy, trimmed)
@@ -180,7 +182,7 @@ internal fun PromptEditorScreen(
                 builtin = false,
             ),
         )
-        toast(context, context.getString(R.string.prompt_preset_editor_saved, trimmed))
+        toast(context, resources.getString(R.string.prompt_preset_editor_saved, trimmed))
         onBack()
     }
 
@@ -188,7 +190,7 @@ internal fun PromptEditorScreen(
         val next = PromptPresetRepository.applyPreset(savedProfile, existing ?: PromptPreset(name = name))
         PromptCustomizationStore.save(next)
         AgentToolPolicyStore.save(currentPolicy.copy(mode = toolMode, allowedTools = allowed))
-        toast(context, context.getString(R.string.prompt_preset_applied, name, next.version))
+        toast(context, resources.getString(R.string.prompt_preset_applied, name, next.version))
     }
 
     MiuixScaffoldPage(

@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,6 +39,7 @@ internal fun PromptTextField(
     singleLine: Boolean = false,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     // 长文本默认折叠：编辑器里摊开两千字会把页面拉成一条，滚都滚不动。
     val collapsible = !singleLine && value.length > COLLAPSE_CHARS
     var expanded by remember { mutableStateOf(!collapsible) }
@@ -95,10 +97,10 @@ internal fun PromptTextField(
                     .clickableText {
                         val pasted = readClipboard(context)
                         if (pasted.isEmpty()) {
-                            toast(context, context.getString(R.string.prompt_field_paste_empty))
+                            toast(context, resources.getString(R.string.prompt_field_paste_empty))
                         } else {
                             onValueChange(pasted)
-                            toast(context, context.getString(R.string.prompt_field_pasted, pasted.length))
+                            toast(context, resources.getString(R.string.prompt_field_pasted, pasted.length))
                         }
                     },
             )

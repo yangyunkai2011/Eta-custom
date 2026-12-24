@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -53,6 +54,7 @@ internal fun PromptPresetsScreen(
     onEditPreset: (String?) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var profile by remember { mutableStateOf(PromptCustomizationStore.load()) }
     var imported by remember { mutableStateOf(PromptPresetRepository.imported()) }
     val builtins = remember { PromptPresetRepository.builtins(context) }
@@ -66,7 +68,7 @@ internal fun PromptPresetsScreen(
             profile = next
             toast(context, message)
         } else {
-            toast(context, context.getString(R.string.prompt_studio_save_failed))
+            toast(context, resources.getString(R.string.prompt_studio_save_failed))
         }
     }
 
@@ -76,7 +78,7 @@ internal fun PromptPresetsScreen(
         val nextPolicy = PromptPresetRepository.policyFor(preset)
         val policySaved = AgentToolPolicyStore.save(nextPolicy)
         if (policySaved) policy = nextPolicy
-        persist(next, context.getString(R.string.prompt_preset_applied, preset.name, next.version))
+        persist(next, resources.getString(R.string.prompt_preset_applied, preset.name, next.version))
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -86,7 +88,7 @@ internal fun PromptPresetsScreen(
         pendingExport = null
         if (uri == null || preset == null) return@rememberLauncherForActivityResult
         when (val result = PromptPresetCodec.write(context, uri, preset)) {
-            is PromptPresetCodec.Result.Ok -> toast(context, context.getString(R.string.prompt_preset_exported))
+            is PromptPresetCodec.Result.Ok -> toast(context, resources.getString(R.string.prompt_preset_exported))
             is PromptPresetCodec.Result.Failure -> toast(context, result.reason)
         }
     }
@@ -102,9 +104,9 @@ internal fun PromptPresetsScreen(
                 if (PromptCustomizationStore.save(next)) {
                     profile = next
                     imported = PromptPresetRepository.addImported(preset)
-                    toast(context, context.getString(R.string.prompt_preset_applied, preset.name, next.version))
+                    toast(context, resources.getString(R.string.prompt_preset_applied, preset.name, next.version))
                 } else {
-                    toast(context, context.getString(R.string.prompt_studio_save_failed))
+                    toast(context, resources.getString(R.string.prompt_studio_save_failed))
                 }
             }
             is PromptPresetCodec.Result.Failure -> toast(context, result.reason)
@@ -153,7 +155,7 @@ internal fun PromptPresetsScreen(
                             PromptPreset.fromCustomization(
                                 profile,
                                 policy,
-                                name = context.getString(R.string.prompt_preset_current_name),
+                                name = resources.getString(R.string.prompt_preset_current_name),
                             ),
                         )
                     },
@@ -174,7 +176,7 @@ internal fun PromptPresetsScreen(
                             confirmReset = false
                             persist(
                                 profile.resetToDefault(),
-                                context.getString(R.string.prompt_preset_reset_done, profile.version + 1),
+                                resources.getString(R.string.prompt_preset_reset_done, profile.version + 1),
                             )
                         }
                     },
@@ -226,7 +228,7 @@ internal fun PromptPresetsScreen(
                         onDelete = {
                             imported = PromptPresetRepository.removeImported(preset.name)
                             expanded = null
-                            toast(context, context.getString(R.string.prompt_preset_deleted, preset.name))
+                            toast(context, resources.getString(R.string.prompt_preset_deleted, preset.name))
                         },
                         onEdit = { onEditPreset(preset.name) },
                     )

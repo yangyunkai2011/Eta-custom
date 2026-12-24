@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -43,6 +44,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 internal fun PromptVersionsScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var profile by remember { mutableStateOf(PromptCustomizationStore.load()) }
     var expanded by remember { mutableStateOf<Int?>(null) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -55,7 +57,7 @@ internal fun PromptVersionsScreen(onBack: () -> Unit) {
             profile = next
             toast(context, message)
         } else {
-            toast(context, context.getString(R.string.prompt_studio_save_failed))
+            toast(context, resources.getString(R.string.prompt_studio_save_failed))
         }
     }
 
@@ -147,11 +149,11 @@ expanded = expanded == record.version,
                             },
                             onClick = {
                                 if (profile.matches(record)) {
-                                    toast(context, context.getString(R.string.prompt_studio_version_same))
+                                    toast(context, resources.getString(R.string.prompt_studio_version_same))
                                 } else {
                                     val next = profile.restore(record)
                                     expanded = null
-                                    persist(next, context.getString(R.string.prompt_studio_restored, next.version))
+                                    persist(next, resources.getString(R.string.prompt_studio_restored, next.version))
                                 }
                             },
                         )
@@ -162,7 +164,7 @@ tone = EtaActionTone.Danger,
                             onClick = {
                                 val next = profile.removeHistory(record.version)
                                 expanded = null
-                                persist(next, context.getString(R.string.prompt_studio_version_deleted, record.version))
+                                persist(next, resources.getString(R.string.prompt_studio_version_deleted, record.version))
                             },
                         )
                     }
@@ -181,7 +183,7 @@ tone = EtaActionTone.Danger,
                         onClick = {
                             persist(
                                 profile.dropEmptyHistory(),
-                                context.getString(R.string.prompt_studio_history_empty_dropped, hiddenCount),
+                                resources.getString(R.string.prompt_studio_history_empty_dropped, hiddenCount),
                             )
                         },
                     )
@@ -210,7 +212,7 @@ tone = EtaActionTone.Danger,
                                 expanded = null
                                 persist(
                                     profile.clearHistory(),
-                                    context.getString(R.string.prompt_studio_history_cleared),
+                                    resources.getString(R.string.prompt_studio_history_cleared),
                                 )
                             }
                         },

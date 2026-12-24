@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -56,6 +57,7 @@ internal fun PromptEffectiveScreen(
         loaded = true
     }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pv = snapshot
 
     MiuixScaffoldPage(
@@ -170,6 +172,7 @@ internal fun PromptEffectiveScreen(
 @Composable
 private fun ExportRow(snapshot: EffectiveSnapshot) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var pending by remember { mutableStateOf<File?>(null) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -182,7 +185,7 @@ private fun ExportRow(snapshot: EffectiveSnapshot) {
         }.getOrDefault(false)
         toast(
             context,
-            context.getString(if (ok) R.string.prompt_snapshot_exported else R.string.prompt_snapshot_export_failed),
+            resources.getString(if (ok) R.string.prompt_snapshot_exported else R.string.prompt_snapshot_export_failed),
         )
     }
     EtaActionPreference(
@@ -205,6 +208,7 @@ internal fun PromptEffectiveItemScreen(
     var snapshot by remember { mutableStateOf<EffectiveSnapshot?>(null) }
     LaunchedEffect(Unit) { snapshot = loadLatestMainChatSnapshot() }
     val context = LocalContext.current
+    val resources = LocalResources.current
     val pv = snapshot
 
     if (segment < 0) {

@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -67,6 +68,7 @@ internal fun PromptToolsScreen(
     onManageGroups: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var saved by remember { mutableStateOf(AgentToolPolicyStore.load()) }
     var selector by remember {
         mutableStateOf(
@@ -91,9 +93,9 @@ internal fun PromptToolsScreen(
         )
         if (AgentToolPolicyStore.save(next)) {
             saved = next
-            toast(context, context.getString(R.string.prompt_studio_tool_saved))
+            toast(context, resources.getString(R.string.prompt_studio_tool_saved))
         } else {
-            toast(context, context.getString(R.string.prompt_studio_save_failed))
+            toast(context, resources.getString(R.string.prompt_studio_save_failed))
         }
     }
 

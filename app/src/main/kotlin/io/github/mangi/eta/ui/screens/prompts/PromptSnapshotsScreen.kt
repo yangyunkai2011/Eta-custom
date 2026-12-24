@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
@@ -60,6 +61,7 @@ internal fun PromptSnapshotsScreen(
     onOpen: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var files by remember { mutableStateOf(AgentRequestSnapshot.list()) }
     var baseName by remember { mutableStateOf(AgentRequestSnapshot.baseName()) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -194,7 +196,7 @@ expanded = showCleanup,
                         onClick = {
                             AgentRequestSnapshot.setRetainLimit(retain)
                             files = AgentRequestSnapshot.list()
-                            toast(context, context.getString(R.string.prompt_snapshot_kept, retain))
+                            toast(context, resources.getString(R.string.prompt_snapshot_kept, retain))
                         },
                     )
                     EtaPreferenceDivider(hasLeading = true)
@@ -213,7 +215,7 @@ tone = EtaActionTone.Danger,
                                 AgentRequestSnapshot.setBase(null)
                                 baseName = null
                                 files = emptyList()
-                                toast(context, context.getString(R.string.prompt_snapshot_cleared, removed))
+                                toast(context, resources.getString(R.string.prompt_snapshot_cleared, removed))
                             }
                         },
                     )
