@@ -66,6 +66,7 @@
     <string name="voice_i18n_config_minimax_speed_range">MiniMax speaking speed must be between 0.5x and 2x</string>
     <string name="voice_i18n_config_oss_bucket_prefix_invalid">Check your OSS bucket name and directory prefix</string>
     <string name="voice_i18n_config_base_url_invalid">Base URL must be an HTTPS URL without credentials or query parameters</string>
+    <string name="voice_i18n_config_doubao_agent_plan_legacy_conflict">Agent Plan only supports the exclusive API Key; turn off legacy auth</string>
     <string name="voice_i18n_oss_endpoint_invalid">OSS endpoint must be a standard regional domain without a path or port</string>
     <string name="voice_i18n_oss_pending_cleanup_limit">Too many recordings are pending cleanup. Check OSS delete permissions and restart Eta.</string>
     <string name="voice_i18n_oss_cleanup_record_failed">Unable to record recording cleanup info</string>
@@ -179,6 +180,9 @@
     <string name="speech_doubao_tts_sub_model_hint">Sub-model parameter req_params.model (optional)</string>
     <string name="speech_doubao_asr_model_name_hint">Model name request.model_name (optional, default bigmodel)</string>
     <string name="speech_doubao_connection_advanced_note">Leave Base URL as default for Volcengine China; enable legacy auth only for App ID + Access Token credentials.</string>
+    <string name="speech_doubao_agent_plan">Volcano Ark Agent Plan</string>
+    <string name="speech_doubao_agent_plan_summary">Use the Agent Plan exclusive speech endpoint</string>
+    <string name="speech_doubao_agent_plan_note">When enabled, requests use the Agent Plan endpoint (/api/v3/plan/...) with your Agent Plan API Key. Supports Doubao Streaming ASR 2.0 (volc.seedasr.sauc.duration) and Doubao TTS 2.0 (seed-tts-2.0). Keep the default Base URL and leave legacy auth off.</string>
     <string name="speech_asr_note_openai">Uploads recorded WAV to /audio/transcriptions after recording ends; no live preview or auto-send on pause.</string>
     <string name="speech_openai_asr_connection_note">Enter an API Key and base URL containing /v1 (without /audio/transcriptions). Compatible with OpenAI, Groq, SiliconFlow, and gateways.</string>
     <string name="speech_openai_tts_connection_note">Enter an API Key and base URL containing /v1 (without /audio/speech). Requests 24 kHz PCM16 or 24 kHz WAV.</string>

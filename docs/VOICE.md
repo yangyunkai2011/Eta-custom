@@ -34,12 +34,12 @@ Eta 的「设置 → 语音」分别配置语音识别（ASR）与语音播报�
 | 千问实时 ASR | `qwen3-asr-flash-realtime`（可自定义模型） | 百炼地域、API Key |
 | 千问短音频 ASR | `qwen3-asr-flash`（可自定义模型） | 百炼地域、API Key |
 | 千问文件转写 | `qwen3-asr-flash-filetrans`（可自定义模型） | 百炼地域、API Key、自有 OSS |
-| 豆包流式 ASR | 流式识别，默认 `volc.seedasr.sauc.duration`（可切换并发或自定义资源 ID / `model_name`） | API Key；可选旧版 App ID＋Access Token |
+| 豆包流式 ASR | 流式识别，默认 `volc.seedasr.sauc.duration`（可切换并发或自定义资源 ID / `model_name`） | API Key；可选旧版 App ID＋Access Token；支持方舟 Agent Plan 专属端点 |
 | MIMO ASR | 默认 `mimo-v2.5-asr`（可自定义模型），录音结束后转写 | MiMo API Key、基础地址、识别语言 |
 | DeepSeek ASR | `/v1/tools/asr` 托管转写（无模型参数） | DeepSeek API Key（留空自动复用模型提供商凭据） |
 | OpenAI 兼容 ASR | `/audio/transcriptions` 音频转写，默认 `gpt-transcribe`（预设含 `gpt-4o-mini-transcribe`、`whisper-1` 及自定义） | API Key、含 `/v1` 基础地址、可选语言代码 |
 | 千问 TTS | 默认 `qwen3-tts-flash`（配对 `qwen3-tts-flash-realtime`），预设含 `qwen3-tts-instruct-flash` 及自定义模型/实时模型 | 百炼地域、独立播报 API Key、音色；默认 Cherry |
-| 豆包 TTS | 双向流式，出声前失败回落单向流式；预设含 `seed-tts-2.0`、`seed-tts-3.0`、`seed-icl-2.0` 及自定义资源 ID / `req_params.model` | 独立播报 API Key、音色（2.0 / 3.0 音色按版本自动切换，复刻模式填账号音色 ID） |
+| 豆包 TTS | 双向流式，出声前失败回落单向流式；预设含 `seed-tts-2.0`、`seed-tts-3.0`、`seed-icl-2.0` 及自定义资源 ID / `req_params.model` | 独立播报 API Key、音色（2.0 / 3.0 音色按版本自动切换，复刻模式填账号音色 ID）；支持方舟 Agent Plan 专属端点 |
 | Gemini TTS | Interactions 语音合成，分段流式；默认 `gemini-3.8-flash-tts`（预设含 `gemini-3.8-flash-lite-tts` 及自定义模型） | Google AI Studio API Key、模型、音色（支持在线拉取账号音色）；可选朗读风格 |
 | MiniMax TTS | HTTP `/v1/t2a_v2` 语音合成，分段流式；默认 `speech-2.8-turbo`（预设含 `2.8-hd`、`2.6-turbo/hd` 及自定义模型） | MiniMax API Key、模型、音色（支持 `/v1/get_voice` 拉取账号复刻/设计/系统音色）与语速 |
 | MIMO TTS | 默认 `mimo-v2.5-tts`（可自定义模型），分段流式 | 独立播报 API Key、基础地址、音色；可选朗读风格 |
@@ -56,7 +56,7 @@ OpenAI 兼容服务支持对接 OpenAI、Groq、硅基流动及自建或中转�
 
 Gemini 与 MiniMax 的模型支持选择预设或手动填写同协议新模型 ID（旧版保存的枚举值自动无损迁移）；各服务分别保存地址、凭据、模型和音色，切换后仍保留原配置。Gemini、MiMo 与支持指令控制的 OpenAI 兼容模型可将朗读风格与正文分开提交（最多 500 字）；MiniMax 支持 0.5～2 倍语速，OpenAI 兼容支持 0.25～4 倍语速。
 
-豆包模型选择页直接管理 `X-Api-Resource-Id` 与可选子模型参数（TTS 为 `req_params.model`，ASR 为 `request.model_name`）；连接高级设置只保留服务根地址和旧版 App ID＋Access Token 鉴权开关。自定义音色须填写所选模型版本支持的音色 ID，不会在 Eta 内创建或复刻音色。
+豆包模型选择页直接管理 `X-Api-Resource-Id` 与可选子模型参数（TTS 为 `req_params.model`，ASR 为 `request.model_name`）；连接高级设置提供火山方舟 Agent Plan 专属端点开关、服务根地址和旧版 App ID＋Access Token 鉴权开关。开启 Agent Plan 后，识别改走 `/api/v3/plan/sauc/bigmodel_async`，播报改走 `/api/v3/plan/tts/bidirection`（回落 `/api/v3/plan/tts/unidirectional`），凭据填写方舟套餐的专属 API Key，支持 `volc.seedasr.sauc.duration` 与 `seed-tts-2.0`；该开关与旧版鉴权互斥。自定义音色须填写所选模型版本支持的音色 ID，不会在 Eta 内创建或复刻音色。
 
 表单需点击「保存」。识别测试与音色试听使用当前草稿调用正式链路，不自动保存，也不自动开始。测试和试听可能产生对应服务费用。
 

@@ -70,6 +70,8 @@ data class DoubaoSpeechConfig(
     val resourceId: String = "",
     /** 可选子模型标识：TTS 对应 req_params.model，ASR 对应 request.model_name。 */
     val model: String = "",
+    /** 使用火山方舟 Agent Plan 专属语音端点（/api/v3/plan/...），凭据为方舟套餐的专属 API Key。 */
+    val agentPlan: Boolean = false,
 )
 
 /**

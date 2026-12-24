@@ -77,6 +77,15 @@ internal fun validateSpeechSettings(
                 required(resolved.modelId, R.string.voice_i18n_field_doubao_resource_id, "资源 ID")
                 required(settings.doubaoVoice, R.string.voice_i18n_field_voice, "音色")
                 speechBaseUrl(settings.doubaoTts.baseUrl)
+                if (settings.doubaoTts.agentPlan && settings.doubaoTts.legacyAuth) {
+                    throw SpeechFailure(
+                        SpeechErrorCode.CONFIGURATION,
+                        AppStrings.get(
+                            R.string.voice_i18n_config_doubao_agent_plan_legacy_conflict,
+                            "Agent Plan 仅支持专属 API Key 鉴权，请关闭旧版鉴权",
+                        ),
+                    )
+                }
                 if (settings.doubaoTts.legacyAuth) {
                     required(settings.doubaoTts.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
                 }
@@ -166,6 +175,15 @@ internal fun validateSpeechSettings(
                 required(secrets.doubaoAsr, R.string.voice_i18n_field_doubao_asr_credentials, "豆包识别凭据")
                 required(resolved.modelId, R.string.voice_i18n_field_doubao_resource_id, "资源 ID")
                 speechBaseUrl(settings.doubaoAsr.baseUrl)
+                if (settings.doubaoAsr.agentPlan && settings.doubaoAsr.legacyAuth) {
+                    throw SpeechFailure(
+                        SpeechErrorCode.CONFIGURATION,
+                        AppStrings.get(
+                            R.string.voice_i18n_config_doubao_agent_plan_legacy_conflict,
+                            "Agent Plan 仅支持专属 API Key 鉴权，请关闭旧版鉴权",
+                        ),
+                    )
+                }
                 if (settings.doubaoAsr.legacyAuth) {
                     required(settings.doubaoAsr.appId, R.string.voice_i18n_field_doubao_app_id, "豆包 App ID")
                 }

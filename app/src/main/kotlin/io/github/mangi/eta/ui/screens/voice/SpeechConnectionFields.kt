@@ -177,17 +177,34 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
                         }
                     } else {
                         val config = if (synthesis) settings.doubaoTts else settings.doubaoAsr
-                        val onLegacyChange: (Boolean) -> Unit = { enabled ->
+                        val onAgentPlanChange: (Boolean) -> Unit = { enabled ->
                             store.edit(
-                                if (synthesis) settings.copy(doubaoTts = config.copy(legacyAuth = enabled))
-                                else settings.copy(doubaoAsr = config.copy(legacyAuth = enabled)),
+                                if (synthesis) settings.copy(
+                                    doubaoTts = config.copy(agentPlan = enabled, legacyAuth = if (enabled) false else config.legacyAuth),
+                                ) else settings.copy(
+                                    doubaoAsr = config.copy(agentPlan = enabled, legacyAuth = if (enabled) false else config.legacyAuth),
+                                ),
                             )
                         }
                         SwitchPreference(
-                            title = stringResource(R.string.speech_legacy_auth),
-                            checked = config.legacyAuth,
-                            onCheckedChange = onLegacyChange,
+                            title = stringResource(R.string.speech_doubao_agent_plan),
+                            summary = stringResource(R.string.speech_doubao_agent_plan_summary),
+                            checked = config.agentPlan,
+                            onCheckedChange = onAgentPlanChange,
                         )
+                        if (!config.agentPlan) {
+                            val onLegacyChange: (Boolean) -> Unit = { enabled ->
+                                store.edit(
+                                    if (synthesis) settings.copy(doubaoTts = config.copy(legacyAuth = enabled))
+                                    else settings.copy(doubaoAsr = config.copy(legacyAuth = enabled)),
+                                )
+                            }
+                            SwitchPreference(
+                                title = stringResource(R.string.speech_legacy_auth),
+                                checked = config.legacyAuth,
+                                onCheckedChange = onLegacyChange,
+                            )
+                        }
                         SpeechFieldColumn {
                             SettingsTextField(
                                 label = stringResource(R.string.speech_base_url),
@@ -205,9 +222,14 @@ private fun QwenDoubaoConnectionSection(store: SpeechSettingsStore, synthesis: B
             }
         }
         if (advanced) {
+            val agentPlan = !qwen && (if (synthesis) settings.doubaoTts.agentPlan else settings.doubaoAsr.agentPlan)
             SpeechNote(
                 stringResource(
-                    if (qwen) R.string.speech_qwen_base_url_note else R.string.speech_doubao_connection_advanced_note,
+                    when {
+                        qwen -> R.string.speech_qwen_base_url_note
+                        agentPlan -> R.string.speech_doubao_agent_plan_note
+                        else -> R.string.speech_doubao_connection_advanced_note
+                    },
                 ),
             )
         }

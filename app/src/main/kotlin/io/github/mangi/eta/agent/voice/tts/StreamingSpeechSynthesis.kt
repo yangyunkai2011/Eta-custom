@@ -19,6 +19,7 @@ import io.github.mangi.eta.agent.voice.audio.SpeechErrorCode
 import io.github.mangi.eta.agent.voice.audio.SpeechFailure
 import io.github.mangi.eta.agent.voice.audio.SpeechSocket
 import io.github.mangi.eta.agent.voice.audio.doubaoHeaders
+import io.github.mangi.eta.agent.voice.audio.doubaoSpeechPath
 import io.github.mangi.eta.agent.voice.audio.speechBaseUrl
 
 internal fun supportsSpeechSession(provider: TtsProvider): Boolean =
@@ -129,7 +130,7 @@ private suspend fun streamQwen(
 internal fun doubaoTtsStreamRequest(settings: SpeechSettings, key: String): Request {
     val resolved = SpeechModelCatalog.resolveTts(settings.copy(tts = TtsProvider.DOUBAO))
     return Request.Builder()
-        .url(speechBaseUrl(settings.doubaoTts.baseUrl).replaceFirst("https://", "wss://") + "/api/v3/tts/bidirection")
+        .url(speechBaseUrl(settings.doubaoTts.baseUrl).replaceFirst("https://", "wss://") + doubaoSpeechPath(settings.doubaoTts, "/tts/bidirection"))
         .doubaoHeaders(settings.doubaoTts, key, resolved.modelId)
         .build()
 }

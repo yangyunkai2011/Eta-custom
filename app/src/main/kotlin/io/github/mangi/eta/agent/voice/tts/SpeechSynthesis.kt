@@ -18,6 +18,7 @@ import io.github.mangi.eta.agent.voice.audio.SpeechHttp
 import io.github.mangi.eta.agent.voice.audio.SpeechSegmentAudio
 import io.github.mangi.eta.agent.voice.audio.SpeechSseDecoder
 import io.github.mangi.eta.agent.voice.audio.doubaoHeaders
+import io.github.mangi.eta.agent.voice.audio.doubaoSpeechPath
 import io.github.mangi.eta.agent.voice.audio.speechBaseUrl
 
 internal suspend fun synthesizeSpeech(settings: SpeechSettings, credentials: SpeechCredentials,
@@ -89,7 +90,7 @@ internal fun doubaoTtsHttpRequest(settings: SpeechSettings, key: String, text: S
         .put("audio_params", JSONObject().put("format", "pcm").put("sample_rate", 24000))
     resolved.subModelId?.let { reqParams.put("model", it) }
     return Request.Builder()
-        .url(speechBaseUrl(settings.doubaoTts.baseUrl) + "/api/v3/tts/unidirectional")
+        .url(speechBaseUrl(settings.doubaoTts.baseUrl) + doubaoSpeechPath(settings.doubaoTts, "/tts/unidirectional"))
         .doubaoHeaders(settings.doubaoTts, key, resolved.modelId)
         .post(
             JSONObject()

@@ -83,6 +83,10 @@ internal object SpeechHttp {
     const val MAX_JSON_BYTES = 2L * 1024 * 1024
 }
 
+/** 豆包语音接口路径；Agent Plan 使用 `/api/v3/plan/...` 专属端点，其余走标准 `/api/v3/...`。 */
+internal fun doubaoSpeechPath(config: DoubaoSpeechConfig, path: String): String =
+    if (config.agentPlan) "/api/v3/plan$path" else "/api/v3$path"
+
 internal fun Request.Builder.doubaoHeaders(config: DoubaoSpeechConfig, key: String, resource: String): Request.Builder {
     if (config.legacyAuth) {
         header("X-Api-App-Key", config.appId.trim())

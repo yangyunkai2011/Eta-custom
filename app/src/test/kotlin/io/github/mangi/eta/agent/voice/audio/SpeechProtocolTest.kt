@@ -10,8 +10,16 @@ import org.junit.Assert.*
 import org.junit.Test
 import io.github.mangi.eta.agent.voice.asr.DoubaoAsrCodec
 import io.github.mangi.eta.agent.voice.asr.QwenTranscript
+import io.github.mangi.eta.agent.voice.asr.doubaoAsrStreamRequest
 import io.github.mangi.eta.agent.voice.asr.fileTranscript
 import io.github.mangi.eta.agent.voice.tts.SpeechAudioStreamDecoder
+import io.github.mangi.eta.agent.voice.tts.doubaoTtsHttpRequest
+import io.github.mangi.eta.agent.voice.tts.doubaoTtsStreamRequest
+import io.github.mangi.eta.data.model.AsrProvider
+import io.github.mangi.eta.data.model.DoubaoSpeechConfig
+import io.github.mangi.eta.data.model.SpeechCredentials
+import io.github.mangi.eta.data.model.SpeechSettings
+import io.github.mangi.eta.data.model.TtsProvider
 
 class SpeechProtocolTest {
     @Test fun qwenRevisionsReplaceDraftAndLatePreviewCannotReplaceFinal() {
@@ -108,6 +116,55 @@ class SpeechProtocolTest {
             runBlocking { collectSpeechAudio(frames) }
         }
         assertEquals(SpeechErrorCode.NO_SPEECH, error.code)
+    }
+
+    @Test fun doubaoAgentPlanUsesPlanSpeechEndpoints() {
+        val agentPlanAsr = SpeechSettings(
+            asr = AsrProvider.DOUBAO,
+            doubaoAsr = DoubaoSpeechConfig(agentPlan = true),
+        )
+        val agentPlanTts = SpeechSettings(
+            tts = TtsProvider.DOUBAO,
+            doubaoTts = DoubaoSpeechConfig(agentPlan = true),
+        )
+        assertEquals(
+            "wss://openspeech.bytedance.com/api/v3/plan/sauc/bigmodel_async",
+            doubaoAsrStreamRequest(agentPlanAsr, "ark-key").url.toString(),
+        )
+        assertEquals(
+            "wss://openspeech.bytedance.com/api/v3/plan/tts/bidirection",
+            doubaoTtsStreamRequest(agentPlanTts, "ark-key").url.toString(),
+        )
+        assertEquals(
+            "https://openspeech.bytedance.com/api/v3/plan/tts/unidirectional",
+            doubaoTtsHttpRequest(agentPlanTts, "ark-key", "你好").url.toString(),
+        )
+
+        val standardAsr = SpeechSettings(asr = AsrProvider.DOUBAO)
+        val standardTts = SpeechSettings(tts = TtsProvider.DOUBAO)
+        assertEquals(
+            "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
+            doubaoAsrStreamRequest(standardAsr, "key").url.toString(),
+        )
+        assertEquals(
+            "wss://openspeech.bytedance.com/api/v3/tts/bidirection",
+            doubaoTtsStreamRequest(standardTts, "key").url.toString(),
+        )
+        assertEquals(
+            "https://openspeech.bytedance.com/api/v3/tts/unidirectional",
+            doubaoTtsHttpRequest(standardTts, "key", "你好").url.toString(),
+        )
+    }
+
+    @Test fun doubaoAgentPlanRejectsLegacyAuthCombination() {
+        val conflict = SpeechSettings(
+            tts = TtsProvider.DOUBAO,
+            doubaoTts = DoubaoSpeechConfig(agentPlan = true, legacyAuth = true, appId = "app"),
+        )
+        val error = assertThrows(SpeechFailure::class.java) {
+            validateSpeechSettings(conflict, SpeechCredentials(doubaoTts = "ark-key"), synthesis = true)
+        }
+        assertEquals(SpeechErrorCode.CONFIGURATION, error.code)
     }
 
     @Test fun recordingCollectionAcceptsItsLimitButRejectsAdditionalFrames() {
