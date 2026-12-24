@@ -119,6 +119,7 @@ class SpeechProtocolTest {
     }
 
     @Test fun doubaoAgentPlanUsesPlanSpeechEndpoints() {
+        // OkHttp 的 HttpUrl 会把 wss 规范化为 https，因此这里断言规范化后的地址。
         val agentPlanAsr = SpeechSettings(
             asr = AsrProvider.DOUBAO,
             doubaoAsr = DoubaoSpeechConfig(agentPlan = true),
@@ -128,11 +129,11 @@ class SpeechProtocolTest {
             doubaoTts = DoubaoSpeechConfig(agentPlan = true),
         )
         assertEquals(
-            "wss://openspeech.bytedance.com/api/v3/plan/sauc/bigmodel_async",
+            "https://openspeech.bytedance.com/api/v3/plan/sauc/bigmodel_async",
             doubaoAsrStreamRequest(agentPlanAsr, "ark-key").url.toString(),
         )
         assertEquals(
-            "wss://openspeech.bytedance.com/api/v3/plan/tts/bidirection",
+            "https://openspeech.bytedance.com/api/v3/plan/tts/bidirection",
             doubaoTtsStreamRequest(agentPlanTts, "ark-key").url.toString(),
         )
         assertEquals(
@@ -143,11 +144,11 @@ class SpeechProtocolTest {
         val standardAsr = SpeechSettings(asr = AsrProvider.DOUBAO)
         val standardTts = SpeechSettings(tts = TtsProvider.DOUBAO)
         assertEquals(
-            "wss://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
+            "https://openspeech.bytedance.com/api/v3/sauc/bigmodel_async",
             doubaoAsrStreamRequest(standardAsr, "key").url.toString(),
         )
         assertEquals(
-            "wss://openspeech.bytedance.com/api/v3/tts/bidirection",
+            "https://openspeech.bytedance.com/api/v3/tts/bidirection",
             doubaoTtsStreamRequest(standardTts, "key").url.toString(),
         )
         assertEquals(
