@@ -179,4 +179,7 @@ internal data class ConversationMessageEntity(
     @ColumnInfo(name = "image_count") val imageCount: Int = 0,
     @ColumnInfo(name = "tools_json") val toolsJson: String = "[]",
     @ColumnInfo(name = "sources_json", defaultValue = "'[]'") val sourcesJson: String = "[]",
+    @ColumnInfo(name = "reply_model_name") val replyModelName: String? = null,
+    @ColumnInfo(name = "reply_model_id") val replyModelId: String? = null,
+    @ColumnInfo(name = "reply_model_source_type") val replyModelSourceType: String? = null,
 )

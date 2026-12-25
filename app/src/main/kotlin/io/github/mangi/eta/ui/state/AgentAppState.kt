@@ -63,7 +63,9 @@ import io.github.mangi.eta.ui.model.ConversationHistoryLoadState
 import io.github.mangi.eta.ui.model.MessageEditUiState
 import io.github.mangi.eta.ui.model.PendingFileReferenceUi
 import io.github.mangi.eta.ui.model.PendingImageUi
+import io.github.mangi.eta.data.provider.ProviderSourceRegistry
 import io.github.mangi.eta.ui.model.ProjectSummaryUi
+import io.github.mangi.eta.ui.model.ReplyModelUi
 import io.github.mangi.eta.ui.model.QueuedMessageUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
@@ -427,6 +429,16 @@ internal class AgentAppState(
     private val AgentChatHomeUiState.effectiveModelId: String?
         get() = providers.enabledModel(modelId)?.model?.id
             ?: AgentModelPickerProjector.project(providers, defaultProviderId, defaultModelId).selectedModel?.id
+
+    private fun replyModelUi(conversationModelId: String?): ReplyModelUi? {
+        val resolved = providers.enabledModel(conversationModelId) ?: return null
+        val model = resolved.model
+        return ReplyModelUi(
+            name = model.displayName.ifBlank { model.modelId },
+            modelId = model.modelId,
+            sourceType = ProviderSourceRegistry.resolve(resolved.provider),
+        )
+    }
 
     fun refreshRuntimeResults() {
         if (!runtimeRecoveryInProgress.compareAndSet(false, true)) return
@@ -2705,6 +2717,7 @@ internal class AgentAppState(
             messages = state.messages,
             liveTurnUsage = state.liveTurnUsage,
             replayEpochMs = replayEpochMs,
+            replyModel = replyModelUi(state.effectiveModelId),
         )
         val messagesChanged = projected.messages !== state.messages
         val usageChanged = projected.liveTurnUsage != state.liveTurnUsage
@@ -2797,6 +2810,7 @@ internal class AgentAppState(
                             notice = notice,
                             detail = result.error.takeIf { notice == SystemNoticeCode.RuntimeFailed },
                             pendingUsage = pendingTurnUsage,
+                            replyModel = replyModelUi(state.effectiveModelId),
                         )
                         updateConversation(id, state.copy(messages = nextMessages, liveTurnUsage = null))
                     }

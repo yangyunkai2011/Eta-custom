@@ -1012,6 +1012,7 @@ internal fun AgentConversationMessages(
                                 onRegenerateMessage = onRegenerateMessage,
                                 onSelectReplyCandidate = onSelectReplyCandidate,
                                 onEditGeneratedImage = if (!assistantOverlay) onEditGeneratedImage else null,
+                                fallbackModel = modelPickerState.selectedModel,
                                 modifier = itemModifier,
                             )
                         }

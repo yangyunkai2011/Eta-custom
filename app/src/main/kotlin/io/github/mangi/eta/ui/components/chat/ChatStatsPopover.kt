@@ -51,7 +51,9 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import io.github.mangi.eta.R
 import io.github.mangi.eta.core.AppStrings
+import io.github.mangi.eta.ui.components.ModelBrandMark
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
+import io.github.mangi.eta.ui.model.AgentModelOptionUi
 import io.github.mangi.eta.ui.model.TokenUsageUi
 import java.text.NumberFormat
 import java.util.Locale
@@ -86,6 +88,7 @@ import androidx.compose.runtime.setValue
 internal fun TurnStatsPill(
     usage: TokenUsageUi,
     modifier: Modifier = Modifier,
+    fallbackModel: AgentModelOptionUi? = null,
 ) {
     if (!usage.hasPerformanceStats) return
     var open by remember { mutableStateOf(false) }
@@ -178,6 +181,19 @@ internal fun TurnStatsPill(
                     StatsDetailRow(
                         label = stringResource(R.string.stats_output_speed),
                         value = speedText,
+                    )
+                }
+                val replyModelName = usage.replyModelName?.takeIf { it.isNotBlank() }
+                    ?: fallbackModel?.displayName?.takeIf { it.isNotBlank() }
+                if (!replyModelName.isNullOrBlank()) {
+                    val replyModelId = usage.replyModelId?.takeIf { it.isNotBlank() }
+                        ?: fallbackModel?.modelId
+                    val replyModelSourceType = usage.replyModelSourceType?.takeIf { it.isNotBlank() }
+                        ?: fallbackModel?.providerSourceType
+                    StatsModelRow(
+                        modelName = replyModelName,
+                        modelId = replyModelId,
+                        sourceType = replyModelSourceType,
                     )
                 }
             }
@@ -590,6 +606,54 @@ private fun StatsDetailRow(
             textAlign = TextAlign.End,
             maxLines = 1,
         )
+    }
+}
+
+@Composable
+private fun StatsModelRow(
+    modelName: String,
+    modelId: String?,
+    sourceType: String?,
+) {
+    val labelColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val valueColor = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.82f)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            text = stringResource(R.string.stats_reply_model),
+            style = MiuixTheme.textStyles.footnote1.copy(
+                fontSize = 12.sp,
+                lineHeight = 18.sp,
+            ),
+            color = labelColor,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(16.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f, fill = false),
+        ) {
+            ModelBrandMark(
+                modelId = modelId,
+                sourceType = sourceType,
+                size = 14.dp,
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                text = modelName,
+                style = MiuixTheme.textStyles.footnote1.copy(
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                ),
+                color = valueColor,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

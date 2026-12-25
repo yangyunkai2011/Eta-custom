@@ -651,6 +651,9 @@ internal object AgentConversationStore {
                         decodeMs = usage?.decodeMs,
                         decodeTokens = usage?.decodeTokens,
                         sourcesJson = sources.toSourcesJsonString(),
+                        replyModelName = usage?.replyModelName,
+                        replyModelId = usage?.replyModelId,
+                        replyModelSourceType = usage?.replyModelSourceType,
                     )
                 }
             }
@@ -758,6 +761,9 @@ internal object AgentConversationStore {
                     ttftSteps = ttftSteps,
                     decodeMs = decodeMs,
                     decodeTokens = decodeTokens,
+                    replyModelName = replyModelName,
+                    replyModelId = replyModelId,
+                    replyModelSourceType = replyModelSourceType,
                 ).takeUnless { it.isEmpty },
                 sources = sourcesJson.toSourceList(),
             )

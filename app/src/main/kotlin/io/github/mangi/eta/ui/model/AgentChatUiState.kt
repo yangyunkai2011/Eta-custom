@@ -130,6 +130,9 @@ data class TokenUsageUi(
     val ttftSteps: Int? = null,
     val decodeMs: Long? = null,
     val decodeTokens: Int? = null,
+    val replyModelName: String? = null,
+    val replyModelId: String? = null,
+    val replyModelSourceType: String? = null,
 ) {
     val isEmpty: Boolean
         get() = contextTokens == null &&
@@ -152,6 +155,14 @@ data class TokenUsageUi(
             (ttftMs != null && (ttftSteps ?: 1) > 0) ||
             (decodeMs != null && decodeMs > 0L && (decodeTokens ?: outputTokens ?: 0) > 0)
 }
+
+/** 单条回复实际使用的模型标识，用于统计弹窗展示品牌图标与名称。 */
+@Immutable
+data class ReplyModelUi(
+    val name: String,
+    val modelId: String,
+    val sourceType: String?,
+)
 
 @Immutable
 data class ThinkingMessageUi(

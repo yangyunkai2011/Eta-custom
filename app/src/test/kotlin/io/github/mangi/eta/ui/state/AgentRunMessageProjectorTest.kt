@@ -7,6 +7,7 @@ import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
+import io.github.mangi.eta.ui.model.TokenUsageUi
 import io.github.mangi.eta.ui.model.ToolActivityMessageUi
 import io.github.mangi.eta.ui.model.ToolActivityStatusUi
 import io.github.mangi.eta.ui.model.UserMessageUi
@@ -962,5 +963,48 @@ class AgentRunMessageProjectorTest {
         )
         assertEquals(22_000, continuousNext.liveTurnUsage?.usage?.inputTokens)
         assertEquals(4, continuousNext.liveTurnUsage?.usage?.stepCount)
+    }
+
+    @Test
+    fun replyModelIsAttachedToProjectedAndSettledUsage() {
+        val projector = AgentRunMessageProjector()
+        val replyModel = io.github.mangi.eta.ui.model.ReplyModelUi(
+            name = "DeepSeek V4 Flash",
+            modelId = "deepseek-v4-flash",
+            sourceType = "deepseek",
+        )
+        val start = projector.applyEvent(
+            "run",
+            AgentEvent.AssistantBlockStart(1, AgentEvent.AssistantBlockKind.TEXT, 0),
+        )
+        val withText = projector.applyEvent(
+            "run",
+            AgentEvent.AssistantBlockDelta(1, AgentEvent.AssistantBlockKind.TEXT, 0, 2, "你好"),
+            start,
+        )
+        val projected = projector.projectEvent(
+            runId = "run",
+            event = AgentEvent.UsageReceived(
+                1,
+                AgentTokenUsage(inputTokens = 10, outputTokens = 5, decodeMs = 500L, decodeTokens = 5),
+            ),
+            messages = withText,
+            liveTurnUsage = null,
+            replyModel = replyModel,
+        )
+        val assistant = projected.messages.filterIsInstance<AgentMessageUi>().last()
+        assertEquals("DeepSeek V4 Flash", assistant.usage?.replyModelName)
+        assertEquals("deepseek-v4-flash", assistant.usage?.replyModelId)
+        assertEquals("deepseek", assistant.usage?.replyModelSourceType)
+
+        val settled = AgentRunMessageProjector.applyResult(
+            runId = "run",
+            messages = withText,
+            content = "你好",
+            notice = null,
+            pendingUsage = TokenUsageUi(inputTokens = 10, outputTokens = 5, decodeMs = 500L, decodeTokens = 5),
+            replyModel = replyModel,
+        )
+        assertEquals("DeepSeek V4 Flash", settled.filterIsInstance<AgentMessageUi>().last().usage?.replyModelName)
     }
 }

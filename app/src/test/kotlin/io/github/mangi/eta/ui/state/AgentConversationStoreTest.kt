@@ -231,6 +231,44 @@ class AgentConversationStoreTest {
     }
 
     @Test
+    fun replyModelUsageRoundTripsThroughDatabase() {
+        val message = AgentMessageUi(
+            id = "assistant-model-1",
+            content = "你好",
+            usage = TokenUsageUi(
+                inputTokens = 100,
+                outputTokens = 20,
+                decodeMs = 500L,
+                decodeTokens = 20,
+                replyModelName = "DeepSeek V4 Flash",
+                replyModelId = "deepseek-v4-flash",
+                replyModelSourceType = "deepseek",
+            ),
+        )
+        runBlocking {
+            AgentConversationStore.save(
+                context = context,
+                selectedConversationId = "conv-model",
+                conversationsById = mapOf(
+                    "conv-model" to AgentChatHomeUiState(
+                        messages = listOf(UserMessageUi("user-1", "你好"), message),
+                        input = "",
+                        isStreaming = false,
+                        thinkingEnabled = false,
+                    ),
+                ),
+                titles = mapOf("conv-model" to "测试"),
+                updatedAt = mapOf("conv-model" to 1L),
+            )
+        }
+
+        val loaded = runBlocking {
+            AgentConversationStore.loadAllMessages(context, "conv-model")
+        }.filterIsInstance<AgentMessageUi>().single()
+        assertEquals(message, loaded)
+    }
+
+    @Test
     fun conversationModelBindingRoundTripsAndChangeAloneIsPersisted() = runBlocking {
         val user = UserMessageUi(id = "user-1", content = "你好")
         val base = AgentChatHomeUiState(

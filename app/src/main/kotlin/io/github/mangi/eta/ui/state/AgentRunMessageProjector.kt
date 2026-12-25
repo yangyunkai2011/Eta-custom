@@ -11,6 +11,7 @@ import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
 import io.github.mangi.eta.ui.model.LiveTurnUsageUi
 import io.github.mangi.eta.ui.model.MessageSourceUi
+import io.github.mangi.eta.ui.model.ReplyModelUi
 import io.github.mangi.eta.ui.model.SystemNoticeCode
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
 import io.github.mangi.eta.ui.model.ThinkingMessageUi
@@ -40,14 +41,21 @@ internal class AgentRunMessageProjector(
         messages: List<AgentChatMessageUi>,
         liveTurnUsage: LiveTurnUsageUi?,
         replayEpochMs: Long? = null,
+        replyModel: ReplyModelUi? = null,
     ): EventProjection = when (event) {
-        is AgentEvent.UsageReceived -> projectUsage(runId, event.round, event.usage.toUi(), messages, liveTurnUsage)
+        is AgentEvent.UsageReceived -> projectUsage(
+            runId,
+            event.round,
+            event.usage.toUi(replyModel),
+            messages,
+            liveTurnUsage,
+        )
         is AgentEvent.ContextCompaction -> {
-            val updated = applyEvent(runId, event, messages, replayEpochMs)
+            val updated = applyEvent(runId, event, messages, replayEpochMs, replyModel)
             val nextLive = liveTurnUsage?.copy(contextClearedByCompaction = true)
             EventProjection(updated, nextLive)
         }
-        else -> EventProjection(applyEvent(runId, event, messages, replayEpochMs), liveTurnUsage)
+        else -> EventProjection(applyEvent(runId, event, messages, replayEpochMs, replyModel), liveTurnUsage)
     }
 
     /**
@@ -91,6 +99,7 @@ internal class AgentRunMessageProjector(
         event: AgentEvent,
         messages: List<AgentChatMessageUi>,
         replayEpochMs: Long? = null,
+        replyModel: ReplyModelUi? = null,
     ): List<AgentChatMessageUi> = when (event) {
         is AgentEvent.GuiControlChanged -> messages
         is AgentEvent.AssistantBlockStart ->
@@ -116,7 +125,7 @@ internal class AgentRunMessageProjector(
                 )
             AgentEvent.AssistantBlockKind.TOOL_CALL -> messages
         }
-        is AgentEvent.UsageReceived -> attachUsage(runId, event.round, event.usage.toUi(), messages)
+        is AgentEvent.UsageReceived -> attachUsage(runId, event.round, event.usage.toUi(replyModel), messages)
         is AgentEvent.ToolStarted ->
             startTool(runId, event, finalizeTextRound(runId, event.round, finalizeThinkingRound(runId, event.round, messages)))
         is AgentEvent.ToolFinished -> finishTool(runId, event, messages)
@@ -924,7 +933,17 @@ internal class AgentRunMessageProjector(
             notice: SystemNoticeCode?,
             detail: String? = null,
             pendingUsage: TokenUsageUi? = null,
+            replyModel: ReplyModelUi? = null,
         ): List<AgentChatMessageUi> {
+            val pendingUsage = pendingUsage?.let { usage ->
+                replyModel?.let { model ->
+                    usage.copy(
+                        replyModelName = model.name,
+                        replyModelId = model.modelId,
+                        replyModelSourceType = model.sourceType,
+                    )
+                } ?: usage
+            }
             val turnStartIndex = messages.indexOfLast { it is UserMessageUi }
             val existingSegmentUsage = messages.indices.lastOrNull { index ->
                 index > turnStartIndex &&
@@ -1059,6 +1078,9 @@ internal class AgentRunMessageProjector(
                 ttftSteps = sumInt(first.ttftSteps, second.ttftSteps),
                 decodeMs = sumLong(first.decodeMs, second.decodeMs),
                 decodeTokens = sumInt(first.decodeTokens, second.decodeTokens),
+                replyModelName = second.replyModelName ?: first.replyModelName,
+                replyModelId = second.replyModelId ?: first.replyModelId,
+                replyModelSourceType = second.replyModelSourceType ?: first.replyModelSourceType,
             )
         }
 
@@ -1086,7 +1108,7 @@ internal class AgentRunMessageProjector(
 
 private const val MAX_TOOL_RESULT_PREVIEW_CHARS = 48
 
-internal fun AgentTokenUsage.toUi(): TokenUsageUi =
+internal fun AgentTokenUsage.toUi(replyModel: ReplyModelUi? = null): TokenUsageUi =
     TokenUsageUi(
         contextTokens = contextTokens,
         inputTokens = inputTokens,
@@ -1102,4 +1124,7 @@ internal fun AgentTokenUsage.toUi(): TokenUsageUi =
         ttftSteps = ttftSteps,
         decodeMs = decodeMs,
         decodeTokens = decodeTokens,
+        replyModelName = replyModel?.name,
+        replyModelId = replyModel?.modelId,
+        replyModelSourceType = replyModel?.sourceType,
     )

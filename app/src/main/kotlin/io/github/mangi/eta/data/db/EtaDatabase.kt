@@ -31,7 +31,7 @@ import androidx.room.migration.Migration
         SubagentSessionEntity::class,
         TokenUsageRecordEntity::class,
     ],
-    version = 38,
+    version = 39,
     exportSchema = false,
 )
 internal abstract class EtaDatabase : RoomDatabase() {
@@ -90,6 +90,7 @@ internal abstract class EtaDatabase : RoomDatabase() {
                         MIGRATION_35_36,
                         MIGRATION_36_37,
                         MIGRATION_37_38,
+                        MIGRATION_38_39,
                     )
                     .addCallback(object : Callback() {
                         override fun onCreate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
@@ -344,6 +345,13 @@ internal abstract class EtaDatabase : RoomDatabase() {
                 "CREATE INDEX IF NOT EXISTS index_token_usage_records_created_at " +
                     "ON token_usage_records(created_at)"
             )
+        }
+
+        /** 39：记录助手消息回复模型的展示名、模型 ID 与服务商来源，用于单轮统计卡展示。 */
+        internal val MIGRATION_38_39 = Migration(38, 39) { database ->
+            database.execSQL("ALTER TABLE conversation_messages ADD COLUMN reply_model_name TEXT")
+            database.execSQL("ALTER TABLE conversation_messages ADD COLUMN reply_model_id TEXT")
+            database.execSQL("ALTER TABLE conversation_messages ADD COLUMN reply_model_source_type TEXT")
         }
 
         private fun createSubagentCleanup(database: androidx.sqlite.db.SupportSQLiteDatabase) {
