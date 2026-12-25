@@ -976,6 +976,7 @@ class AgentRunMessageProjectorTest {
         val start = projector.applyEvent(
             "run",
             AgentEvent.AssistantBlockStart(1, AgentEvent.AssistantBlockKind.TEXT, 0),
+            emptyList(),
         )
         val withText = projector.applyEvent(
             "run",
