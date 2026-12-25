@@ -98,6 +98,7 @@ import io.github.mangi.eta.ui.markdown.StreamingMarkdownStateCache
 import io.github.mangi.eta.ui.model.AgentChatMessageUi
 import io.github.mangi.eta.ui.model.AgentContextUsageUi
 import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.AgentModelOptionUi
 import io.github.mangi.eta.ui.model.AgentModelPickerUiState
 import io.github.mangi.eta.ui.model.ConversationHistoryLoadState
 import io.github.mangi.eta.ui.model.LiveTurnUsageUi
@@ -592,6 +593,7 @@ private fun AgentChatScaffold(
                 }
             } else {
                 AgentConversationMessages(
+                    fallbackModel = modelPickerState.selectedModel,
                     visibleMessages = visibleMessages,
                     scrollState = scrollState,
                     isStreaming = isStreaming,
@@ -653,6 +655,7 @@ internal fun AgentConversationMessages(
     historyLoadState: ConversationHistoryLoadState = ConversationHistoryLoadState.Idle,
     onLoadEarlierMessages: () -> Unit = {},
     onHistoryViewportChanged: (Boolean) -> Unit = {},
+    fallbackModel: AgentModelOptionUi? = null,
     modifier: Modifier = Modifier,
 ) {
     // 上一版条目只作复用比对，不参与组合观察。
@@ -1012,7 +1015,7 @@ internal fun AgentConversationMessages(
                                 onRegenerateMessage = onRegenerateMessage,
                                 onSelectReplyCandidate = onSelectReplyCandidate,
                                 onEditGeneratedImage = if (!assistantOverlay) onEditGeneratedImage else null,
-                                fallbackModel = modelPickerState.selectedModel,
+                                fallbackModel = fallbackModel,
                                 modifier = itemModifier,
                             )
                         }
